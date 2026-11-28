@@ -22,6 +22,7 @@ const pageAccountRoutes = require('./routes/pageAccount.routes');
 const meRoutes = require('./routes/me.routes');
 const aiRoutes = require('./routes/ai.routes');
 const adminApiRoutes = require('./routes/admin.routes');
+const reviewRoutes = require('./routes/review.routes');
 
 const app = express();
 
@@ -85,6 +86,7 @@ app.get('/health', async (req, res) => {
 
 // Mount BookTools routes TRƯỚC book routes (B sở hữu: xóa, sao chép, types, bulk)
 app.use('/api/books', bookToolsRoutes);
+app.use('/api/books', reviewRoutes);
 
 // Mount API Books (A sở hữu)
 app.use('/api/books', bookRoutes);
@@ -99,6 +101,7 @@ app.use('/', aiRoutes);
 
 // Bảo vệ phân quyền cho các route Quản trị viên (F13)
 app.use('/admin', requireAdmin);
+app.use('/api/admin', requireAdmin);
 
 // Mount Admin API (Dashboard stats, User management)
 app.use('/api/admin', adminApiRoutes);

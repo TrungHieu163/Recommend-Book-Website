@@ -7,6 +7,7 @@
 
 const authService = require('../services/auth.service');
 const models = require('../models');
+const { forgotPasswordSchema, resetPasswordSchema } = require('../validators/auth.schema');
 
 /**
  * Lấy danh sách thể loại sách hiện có cho chips chọn thể loại khi đăng ký
@@ -130,6 +131,7 @@ async function renderLogin(req, res) {
     activeNav: 'login',
     nextUrl,
     error: null,
+    resetSuccess: req.query.reset === 'success',
   });
 }
 
@@ -205,6 +207,81 @@ function handleWebLogout(req, res) {
   return res.redirect('/');
 }
 
+function renderForgotPassword(req, res) {
+  if (req.user) {
+    return res.redirect('/');
+  }
+  return res.render('auth/forgot-password', {
+    title: 'Quên mật khẩu',
+    activeNav: 'login',
+    error: null,
+    successMessage: null,
+    resetLink: null,
+  });
+}
+
+async function handleWebForgotPassword(req, res) {
+  const parsed = forgotPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).render('auth/forgot-password', {
+      title: 'Quên mật khẩu',
+      activeNav: 'login',
+      error: parsed.error.issues[0].message,
+      successMessage: null,
+      resetLink: null,
+    });
+  }
+
+  const result = await authService.requestPasswordReset(parsed.data.email);
+  const resetLink = result ? `/reset-password?token=${encodeURIComponent(result.token)}` : null;
+
+  return res.render('auth/forgot-password', {
+    title: 'Quên mật khẩu',
+    activeNav: 'login',
+    error: null,
+    successMessage: 'Nếu email tồn tại trong hệ thống, liên kết đặt lại mật khẩu (hiệu lực 15 phút) đã được tạo.',
+    resetLink,
+  });
+}
+
+function renderResetPassword(req, res) {
+  if (req.user) {
+    return res.redirect('/');
+  }
+  const token = String(req.query.token || '').trim();
+  return res.render('auth/reset-password', {
+    title: 'Đặt lại mật khẩu',
+    activeNav: 'login',
+    token,
+    error: token ? null : 'Thiếu mã xác thực đặt lại mật khẩu.',
+  });
+}
+
+async function handleWebResetPassword(req, res) {
+  const token = String(req.body.token || '').trim();
+  const parsed = resetPasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).render('auth/reset-password', {
+      title: 'Đặt lại mật khẩu',
+      activeNav: 'login',
+      token,
+      error: parsed.error.issues[0].message,
+    });
+  }
+
+  try {
+    await authService.resetPassword(parsed.data);
+    return res.redirect('/login?reset=success');
+  } catch (error) {
+    return res.status(error.statusCode || 400).render('auth/reset-password', {
+      title: 'Đặt lại mật khẩu',
+      activeNav: 'login',
+      token,
+      error: error.message,
+    });
+  }
+}
+
 module.exports = {
   apiRegister,
   apiLogin,
@@ -215,4 +292,8 @@ module.exports = {
   handleWebLogin,
   handleWebRegister,
   handleWebLogout,
+  renderForgotPassword,
+  handleWebForgotPassword,
+  renderResetPassword,
+  handleWebResetPassword,
 };

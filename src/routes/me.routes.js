@@ -100,4 +100,18 @@ router.get(
   }),
 );
 
+// ==================== 4. Lịch sử liên hệ của tôi ====================
+
+router.get(
+  '/api/me/contacts',
+  requireAuth,
+  asyncHandler((req, res, next) => {
+    return meController.getMyContacts(req, res, next);
+  }),
+);
+
+router.get('/me/contacts', requireAuth, (req, res, next) => {
+  return meController.renderMyContactsPage(req, res, next);
+});
+
 module.exports = router;

@@ -24,7 +24,7 @@ async function attachUser(req, res, next) {
     if (req.session && req.session.userId) {
       if (models.User) {
         const user = await models.User.findByPk(req.session.userId);
-        if (user) {
+        if (user && user.isActive !== false) {
           req.user = user;
           if (res && res.locals) {
             res.locals.currentUser = typeof user.toJSON === 'function' ? user.toJSON() : user;

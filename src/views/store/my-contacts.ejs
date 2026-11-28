@@ -1,0 +1,35 @@
+<%# Trang Lịch sử liên hệ của tôi /me/contacts %>
+<div class="my-contacts-page pb-5">
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/" class="text-decoration-none"><i class="bi bi-house-door me-1"></i>Trang chủ</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Liên hệ của tôi</li>
+    </ol>
+  </nav>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3 border-bottom">
+    <div>
+      <h3 class="fw-bold mb-1"><i class="bi bi-chat-left-text text-primary me-2"></i>Lịch sử liên hệ của tôi</h3>
+      <p class="text-muted small mb-0">Theo dõi trạng thái các tin nhắn bạn đã gửi cho quản trị viên</p>
+    </div>
+    <a href="/contact" class="btn btn-primary btn-sm px-3 rounded-pill fw-semibold">
+      <i class="bi bi-plus-lg me-1"></i>Gửi liên hệ mới
+    </a>
+  </div>
+
+  <div id="myContactsLoading" class="text-center py-5">
+    <div class="spinner-border text-primary mb-2" role="status"></div>
+    <div class="text-muted small">Đang tải danh sách liên hệ...</div>
+  </div>
+
+  <div id="myContactsEmpty" class="text-center py-5 d-none bg-white rounded-4 border p-5 shadow-sm">
+    <i class="bi bi-inbox display-4 text-secondary mb-3 d-block"></i>
+    <h5 class="fw-bold">Bạn chưa gửi tin nhắn liên hệ nào</h5>
+    <p class="text-muted small mb-3">Nếu có thắc mắc hoặc góp ý, hãy gửi tin nhắn cho chúng tôi nhé.</p>
+    <a href="/contact" class="btn btn-primary btn-sm px-4 rounded-pill">Gửi liên hệ ngay</a>
+  </div>
+
+  <div id="myContactsList" class="d-flex flex-column gap-3 d-none"></div>
+</div>
+
+<script src="/js/my.contacts.js"></script>

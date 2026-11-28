@@ -4,6 +4,8 @@
  * auth.service.js — Dịch vụ quản lý xác thực và người dùng (C sở hữu, F12, F13, F16)
  */
 
+const crypto = require('crypto');
+const { Op } = require('sequelize');
 const bcrypt = require('bcryptjs');
 const models = require('../models');
 const AppError = require('../utils/AppError');
@@ -56,6 +58,10 @@ async function login({ email, password }) {
   const isMatch = await user.comparePassword(password);
   if (!isMatch) {
     throw new AppError('UNAUTHORIZED', 'Email hoặc mật khẩu không chính xác', 401);
+  }
+
+  if (user.isActive === false) {
+    throw new AppError('FORBIDDEN', 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.', 403);
   }
 
   return user.toJSON();
@@ -112,10 +118,64 @@ async function updateProfile({ userId, fullName, phone, preferredGenres }) {
   return user.toJSON();
 }
 
+/**
+ * Tạo token đặt lại mật khẩu (hết hạn sau 15 phút)
+ */
+async function requestPasswordReset(email) {
+  const cleanEmail = String(email || '').toLowerCase().trim();
+  const user = await models.User.findOne({ where: { email: cleanEmail } });
+  if (!user) {
+    return null;
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+  await user.update({
+    resetTokenHash: tokenHash,
+    resetTokenExpires: expiresAt,
+  });
+
+  return { token: rawToken, expiresAt };
+}
+
+/**
+ * Đặt lại mật khẩu từ token hợp lệ
+ */
+async function resetPassword({ token, newPassword }) {
+  if (!token || typeof token !== 'string') {
+    throw new AppError('BAD_REQUEST', 'Liên kết đặt lại mật khẩu không hợp lệ', 400);
+  }
+
+  const tokenHash = crypto.createHash('sha256').update(token.trim()).digest('hex');
+  const user = await models.User.scope('withResetToken').findOne({
+    where: {
+      resetTokenHash: tokenHash,
+      resetTokenExpires: { [Op.gt]: new Date() },
+    },
+  });
+
+  if (!user) {
+    throw new AppError('BAD_REQUEST', 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn', 400);
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await user.update({
+    passwordHash,
+    resetTokenHash: null,
+    resetTokenExpires: null,
+  });
+
+  return { success: true, message: 'Đặt lại mật khẩu thành công' };
+}
+
 module.exports = {
   register,
   login,
   getUserById,
   changePassword,
   updateProfile,
+  requestPasswordReset,
+  resetPassword,
 };

@@ -87,9 +87,34 @@ const updateProfileSchema = z.object({
     .optional(),
 });
 
+const forgotPasswordSchema = z.object({
+  email: z
+    .string({ required_error: 'Email là bắt buộc' })
+    .trim()
+    .email('Định dạng email không hợp lệ')
+    .toLowerCase(),
+});
+
+const resetPasswordSchema = z
+  .object({
+    token: z.string({ required_error: 'Token là bắt buộc' }).min(1, 'Token không hợp lệ'),
+    newPassword: z
+      .string({ required_error: 'Mật khẩu mới là bắt buộc' })
+      .min(8, 'Mật khẩu mới phải có ít nhất 8 ký tự')
+      .max(100, 'Mật khẩu tối đa 100 ký tự')
+      .regex(/^(?=.*[A-Za-z])(?=.*\d)/, 'Mật khẩu mới phải chứa cả chữ và số'),
+    confirmNewPassword: z.string({ required_error: 'Vui lòng xác nhận mật khẩu mới' }),
+  })
+  .refine((data) => data.newPassword === data.confirmNewPassword, {
+    message: 'Xác nhận mật khẩu mới không khớp',
+    path: ['confirmNewPassword'],
+  });
+
 module.exports = {
   registerSchema,
   loginSchema,
   changePasswordSchema,
   updateProfileSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 };

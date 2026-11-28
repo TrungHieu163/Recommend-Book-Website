@@ -138,6 +138,48 @@
           </div>
         </div>
 
+        <!-- Khối ĐÁNH GIÁ & BÌNH LUẬN -->
+        <div class="border-top pt-4 mb-4" id="bookReviewsSection"
+             data-book-id="<%= book.id %>"
+             data-user-id="<%= typeof currentUser !== 'undefined' && currentUser ? currentUser.id : '' %>"
+             data-user-role="<%= typeof currentUser !== 'undefined' && currentUser ? currentUser.role : '' %>">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h5 class="fw-bold text-dark mb-0">
+              <i class="bi bi-chat-square-text text-primary me-2"></i>Đánh giá & Bình luận
+            </h5>
+            <span class="badge bg-light text-dark border px-3 py-2" id="reviewsSummaryBadge">Đang tải...</span>
+          </div>
+
+          <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+            <form id="reviewForm" class="p-3 bg-light rounded-3 mb-3">
+              <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="small fw-semibold text-secondary">Đánh giá của bạn:</span>
+                <div class="btn-group btn-group-sm" role="group">
+                  <% for (let s = 1; s <= 5; s++) { %>
+                    <button type="button" class="btn btn-link p-0 me-1 review-star-btn" data-value="<%= s %>" title="<%= s %> sao">
+                      <i class="bi bi-star-fill text-warning fs-5"></i>
+                    </button>
+                  <% } %>
+                </div>
+                <input type="hidden" id="reviewRatingInput" value="5">
+              </div>
+              <textarea class="form-control form-control-sm mb-2" id="reviewCommentInput" rows="2" maxlength="1000" placeholder="Chia sẻ cảm nhận của bạn về cuốn sách này..."></textarea>
+              <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+                <i class="bi bi-send me-1"></i>Gửi đánh giá
+              </button>
+            </form>
+          <% } else { %>
+            <div class="alert alert-light border small d-flex justify-content-between align-items-center mb-3">
+              <span>Đăng nhập để gửi đánh giá và bình luận của bạn.</span>
+              <a href="/login?next=<%= encodeURIComponent('/books/' + book.id) %>" class="btn btn-outline-primary btn-sm">Đăng nhập</a>
+            </div>
+          <% } %>
+
+          <div id="reviewsList">
+            <div class="text-muted small py-2">Đang tải bình luận...</div>
+          </div>
+        </div>
+
         <!-- Khối SÁCH TƯƠNG TỰ (F14 & AI-4) -->
         <div class="border-top pt-4">
           <div class="d-flex justify-content-between align-items-center mb-3">
@@ -220,3 +262,4 @@
     }
   });
 </script>
+<script src="/js/book.reviews.js"></script>

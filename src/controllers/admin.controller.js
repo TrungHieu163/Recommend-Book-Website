@@ -4,17 +4,16 @@
  * admin.controller.js — Bộ điều khiển quản trị: Dashboard stats & User management
  */
 
+const { Op, fn, col, literal } = require('sequelize');
 const models = require('../models');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
+const escapeLike = require('../utils/escapeLike');
 
 /**
  * GET /api/admin/stats — Thống kê tổng quan cho Dashboard
  */
 const getStats = asyncHandler(async (req, res) => {
-  const results = {};
-
-  // Đếm song song để nhanh hơn
   const [
     totalBooks,
     totalUsers,
@@ -24,6 +23,9 @@ const getStats = asyncHandler(async (req, res) => {
     repliedContacts,
     genreCount,
     booksWithLinks,
+    booksByGenre,
+    recentUsers,
+    topFavoritedRaw,
   ] = await Promise.all([
     models.Book ? models.Book.count() : 0,
     models.User ? models.User.count() : 0,
@@ -31,34 +33,73 @@ const getStats = asyncHandler(async (req, res) => {
     models.Favorite ? models.Favorite.count() : 0,
     models.Contact ? models.Contact.count({ where: { status: 'new' } }) : 0,
     models.Contact ? models.Contact.count({ where: { status: 'replied' } }) : 0,
+    models.Book ? models.Book.count({ distinct: true, col: 'productType' }) : 0,
+    models.BookBuyLink ? models.BookBuyLink.count({ distinct: true, col: 'bookId' }) : 0,
     models.Book
-      ? models.Book.count({
-          distinct: true,
-          col: 'productType',
+      ? models.Book.findAll({
+          attributes: ['productType', [fn('COUNT', col('id')), 'count']],
+          group: ['productType'],
+          order: [[literal('count'), 'DESC']],
+          limit: 8,
+          raw: true,
         })
-      : 0,
-    models.BookBuyLink
-      ? models.BookBuyLink.count({
-          distinct: true,
-          col: 'bookId',
+      : [],
+    models.User
+      ? models.User.findAll({
+          attributes: ['id', 'fullName', 'email', 'role', 'isActive', 'createDate'],
+          order: [['id', 'DESC']],
+          limit: 5,
         })
-      : 0,
+      : [],
+    models.Favorite && models.Book
+      ? models.Favorite.findAll({
+          attributes: ['bookId', [fn('COUNT', col('Favorite.id')), 'favoriteCount']],
+          include: [
+            {
+              model: models.Book,
+              as: 'book',
+              attributes: ['id', 'productName', 'author', 'productType'],
+            },
+          ],
+          group: ['bookId', 'book.id'],
+          order: [[literal('favoriteCount'), 'DESC']],
+          limit: 5,
+        })
+      : [],
   ]);
 
-  results.totalBooks = totalBooks;
-  results.totalUsers = totalUsers;
-  results.adminCount = adminCount;
-  results.totalFavorites = totalFavorites;
-  results.newContacts = newContacts;
-  results.repliedContacts = repliedContacts;
-  results.genreCount = genreCount;
-  results.booksWithLinks = booksWithLinks;
+  const topFavoritedBooks = (topFavoritedRaw || [])
+    .filter((item) => item.book)
+    .map((item) => ({
+      id: item.book.id,
+      productName: item.book.productName,
+      author: item.book.author,
+      productType: item.book.productType,
+      favoriteCount: Number(item.get('favoriteCount') || 0),
+    }));
 
-  return res.json({ data: results });
+  return res.json({
+    data: {
+      totalBooks,
+      totalUsers,
+      adminCount,
+      totalFavorites,
+      newContacts,
+      repliedContacts,
+      genreCount,
+      booksWithLinks,
+      booksByGenre: (booksByGenre || []).map((g) => ({
+        productType: g.productType || 'Khác',
+        count: Number(g.count || 0),
+      })),
+      recentUsers,
+      topFavoritedBooks,
+    },
+  });
 });
 
 /**
- * GET /api/admin/users — Danh sách người dùng (phân trang)
+ * GET /api/admin/users — Danh sách người dùng (phân trang, tìm kiếm, lọc)
  */
 const getUsers = asyncHandler(async (req, res) => {
   if (!models.User) {
@@ -73,13 +114,27 @@ const getUsers = asyncHandler(async (req, res) => {
   if (req.query.role && ['admin', 'user'].includes(req.query.role)) {
     where.role = req.query.role;
   }
+  if (req.query.status === 'active') {
+    where.isActive = true;
+  } else if (req.query.status === 'locked') {
+    where.isActive = false;
+  }
+
+  const q = String(req.query.q || '').trim();
+  if (q) {
+    const pattern = `%${escapeLike(q)}%`;
+    where[Op.or] = [
+      { fullName: { [Op.like]: pattern } },
+      { email: { [Op.like]: pattern } },
+    ];
+  }
 
   const { count: total, rows: users } = await models.User.findAndCountAll({
     where,
     order: [['id', 'DESC']],
     limit,
     offset,
-    attributes: ['id', 'fullName', 'email', 'phone', 'preferredGenres', 'role', 'createDate'],
+    attributes: ['id', 'fullName', 'email', 'phone', 'preferredGenres', 'role', 'isActive', 'createDate'],
   });
 
   return res.json({
@@ -88,13 +143,13 @@ const getUsers = asyncHandler(async (req, res) => {
       page,
       limit,
       total,
-      totalPages: Math.ceil(total / limit),
+      totalPages: Math.ceil(total / limit) || 1,
     },
   });
 });
 
 /**
- * PATCH /api/admin/users/:id — Cập nhật vai trò người dùng
+ * PATCH /api/admin/users/:id — Cập nhật vai trò / trạng thái tài khoản
  */
 const updateUser = asyncHandler(async (req, res) => {
   if (!models.User) {
@@ -106,9 +161,8 @@ const updateUser = asyncHandler(async (req, res) => {
     throw new AppError('VALIDATION_ERROR', 'ID người dùng không hợp lệ', 400);
   }
 
-  // Không cho phép admin tự thay đổi role của chính mình
   if (req.user && req.user.id === userId) {
-    throw new AppError('FORBIDDEN', 'Không thể thay đổi vai trò của chính mình', 403);
+    throw new AppError('FORBIDDEN', 'Không thể tự thay đổi vai trò hoặc khóa chính mình', 403);
   }
 
   const user = await models.User.findByPk(userId);
@@ -116,11 +170,18 @@ const updateUser = asyncHandler(async (req, res) => {
     throw new AppError('NOT_FOUND', 'Không tìm thấy người dùng', 404);
   }
 
-  const { role } = req.body;
-  if (role && ['admin', 'user'].includes(role)) {
+  const { role, isActive } = req.body;
+  if (role !== undefined) {
+    if (!['admin', 'user'].includes(role)) {
+      throw new AppError('VALIDATION_ERROR', 'Vai trò không hợp lệ', 400);
+    }
     user.role = role;
-    await user.save();
   }
+  if (typeof isActive === 'boolean') {
+    user.isActive = isActive;
+  }
+
+  await user.save();
 
   return res.json({
     data: user,
@@ -128,8 +189,39 @@ const updateUser = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * DELETE /api/admin/users/:id — Xóa người dùng
+ */
+const deleteUser = asyncHandler(async (req, res) => {
+  if (!models.User) {
+    throw new AppError('SERVER_ERROR', 'Model User chưa sẵn sàng', 500);
+  }
+
+  const userId = parseInt(req.params.id, 10);
+  if (!userId) {
+    throw new AppError('VALIDATION_ERROR', 'ID người dùng không hợp lệ', 400);
+  }
+
+  if (req.user && req.user.id === userId) {
+    throw new AppError('FORBIDDEN', 'Không thể tự xóa tài khoản của chính mình', 403);
+  }
+
+  const user = await models.User.findByPk(userId);
+  if (!user) {
+    throw new AppError('NOT_FOUND', 'Không tìm thấy người dùng', 404);
+  }
+
+  await user.destroy();
+
+  return res.json({
+    success: true,
+    message: 'Đã xóa tài khoản người dùng',
+  });
+});
+
 module.exports = {
   getStats,
   getUsers,
   updateUser,
+  deleteUser,
 };

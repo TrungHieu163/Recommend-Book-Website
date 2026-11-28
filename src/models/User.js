@@ -21,6 +21,12 @@ class User extends Model {
         as: 'favorites',
       });
     }
+    if (models.BookReview) {
+      this.hasMany(models.BookReview, {
+        foreignKey: 'userId',
+        as: 'reviews',
+      });
+    }
   }
 
   /**
@@ -32,11 +38,13 @@ class User extends Model {
   }
 
   /**
-   * Đảm bảo passwordHash không bao giờ bị lộ ra ngoài qua toJSON()
+   * Đảm bảo passwordHash và resetTokenHash không bao giờ bị lộ ra ngoài qua toJSON()
    */
   toJSON() {
     const values = { ...this.get() };
     delete values.passwordHash;
+    delete values.resetTokenHash;
+    delete values.resetTokenExpires;
     return values;
   }
 
@@ -87,6 +95,22 @@ class User extends Model {
           allowNull: false,
           defaultValue: 'user',
         },
+        isActive: {
+          type: DataTypes.BOOLEAN,
+          allowNull: false,
+          defaultValue: true,
+          field: 'is_active',
+        },
+        resetTokenHash: {
+          type: DataTypes.STRING(128),
+          allowNull: true,
+          field: 'reset_token_hash',
+        },
+        resetTokenExpires: {
+          type: DataTypes.DATE,
+          allowNull: true,
+          field: 'reset_token_expires',
+        },
       },
       {
         sequelize,
@@ -97,11 +121,14 @@ class User extends Model {
         createdAt: 'createDate',
         updatedAt: 'updateDate',
         defaultScope: {
-          attributes: { exclude: ['passwordHash'] },
+          attributes: { exclude: ['passwordHash', 'resetTokenHash', 'resetTokenExpires'] },
         },
         scopes: {
           withPassword: {
             attributes: { include: ['passwordHash'] },
+          },
+          withResetToken: {
+            attributes: { include: ['resetTokenHash', 'resetTokenExpires'] },
           },
         },
       },

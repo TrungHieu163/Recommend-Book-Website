@@ -14,6 +14,83 @@
     return `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())} ${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
   }
 
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    const div = document.createElement('div');
+    div.textContent = String(str);
+    return div.innerHTML;
+  }
+
+  function renderGenreDistribution(items) {
+    const el = document.getElementById('genreDistributionList');
+    if (!el) return;
+    if (!items || items.length === 0) {
+      el.innerHTML = '<div class="text-muted">Chưa có dữ liệu thể loại.</div>';
+      return;
+    }
+    const max = Math.max(...items.map((i) => i.count), 1);
+    el.innerHTML = items
+      .map((item) => {
+        const pct = Math.round((item.count / max) * 100);
+        return `
+          <div class="mb-2">
+            <div class="d-flex justify-content-between mb-1">
+              <span class="fw-semibold text-dark text-truncate" style="max-width: 75%;">${escapeHtml(item.productType)}</span>
+              <span class="text-muted">${formatNumber(item.count)}</span>
+            </div>
+            <div class="progress" style="height: 6px;">
+              <div class="progress-bar bg-primary" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function renderTopFavorited(items) {
+    const el = document.getElementById('topFavoritedList');
+    if (!el) return;
+    if (!items || items.length === 0) {
+      el.innerHTML = '<div class="text-muted">Chưa có lượt yêu thích nào.</div>';
+      return;
+    }
+    el.innerHTML = `<ul class="list-group list-group-flush">${items
+      .map(
+        (b) => `
+        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+          <div class="text-truncate me-2">
+            <a href="/books/${b.id}" class="fw-semibold text-decoration-none text-dark">${escapeHtml(b.productName)}</a>
+            <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(b.author || '—')}</div>
+          </div>
+          <span class="badge bg-danger-subtle text-danger rounded-pill"><i class="bi bi-heart-fill me-1"></i>${formatNumber(b.favoriteCount)}</span>
+        </li>
+      `,
+      )
+      .join('')}</ul>`;
+  }
+
+  function renderRecentUsers(items) {
+    const el = document.getElementById('recentUsersList');
+    if (!el) return;
+    if (!items || items.length === 0) {
+      el.innerHTML = '<div class="text-muted">Chưa có người dùng nào.</div>';
+      return;
+    }
+    el.innerHTML = `<ul class="list-group list-group-flush">${items
+      .map(
+        (u) => `
+        <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+          <div class="text-truncate me-2">
+            <div class="fw-semibold text-dark text-truncate">${escapeHtml(u.fullName)}</div>
+            <div class="text-muted text-truncate" style="font-size: 0.78rem;">${escapeHtml(u.email)}</div>
+          </div>
+          <span class="badge ${u.role === 'admin' ? 'bg-warning text-dark' : 'bg-secondary-subtle text-secondary'}">${escapeHtml(u.role)}</span>
+        </li>
+      `,
+      )
+      .join('')}</ul>`;
+  }
+
   async function loadStats() {
     try {
       const res = await fetch('/api/admin/stats', {
@@ -36,6 +113,11 @@
       document.getElementById('statAdminCount').textContent = formatNumber(s.adminCount);
       document.getElementById('statRepliedContacts').textContent = formatNumber(s.repliedContacts);
       document.getElementById('statBooksWithLinks').textContent = formatNumber(s.booksWithLinks);
+
+      // Hàng 3
+      renderGenreDistribution(s.booksByGenre || []);
+      renderTopFavorited(s.topFavoritedBooks || []);
+      renderRecentUsers(s.recentUsers || []);
 
       // Thời gian cập nhật
       document.getElementById('dashboardUpdateTime').textContent = formatTime(new Date());
