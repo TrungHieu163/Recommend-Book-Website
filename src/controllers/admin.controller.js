@@ -18,23 +18,24 @@ const getStats = asyncHandler(async (req, res) => {
     totalBooks,
     totalUsers,
     adminCount,
-    totalFavorites,
+    lockedUsers,
+    totalReviews,
     newContacts,
     repliedContacts,
     genreCount,
-    booksWithLinks,
     booksByGenre,
     recentUsers,
+    topReviewedRaw,
     topFavoritedRaw,
   ] = await Promise.all([
     models.Book ? models.Book.count() : 0,
     models.User ? models.User.count() : 0,
     models.User ? models.User.count({ where: { role: 'admin' } }) : 0,
-    models.Favorite ? models.Favorite.count() : 0,
+    models.User ? models.User.count({ where: { isActive: false } }) : 0,
+    models.BookReview ? models.BookReview.count() : 0,
     models.Contact ? models.Contact.count({ where: { status: 'new' } }) : 0,
     models.Contact ? models.Contact.count({ where: { status: 'replied' } }) : 0,
     models.Book ? models.Book.count({ distinct: true, col: 'productType' }) : 0,
-    models.BookBuyLink ? models.BookBuyLink.count({ distinct: true, col: 'bookId' }) : 0,
     models.Book
       ? models.Book.findAll({
           attributes: ['productType', [fn('COUNT', col('id')), 'count']],
@@ -48,6 +49,25 @@ const getStats = asyncHandler(async (req, res) => {
       ? models.User.findAll({
           attributes: ['id', 'fullName', 'email', 'role', 'isActive', 'createDate'],
           order: [['id', 'DESC']],
+          limit: 5,
+        })
+      : [],
+    models.BookReview && models.Book
+      ? models.BookReview.findAll({
+          attributes: [
+            'bookId',
+            [fn('AVG', col('rating')), 'avgRating'],
+            [fn('COUNT', col('BookReview.id')), 'reviewCount'],
+          ],
+          include: [
+            {
+              model: models.Book,
+              as: 'book',
+              attributes: ['id', 'productName', 'author', 'productType'],
+            },
+          ],
+          group: ['bookId', 'book.id'],
+          order: [[literal('reviewCount'), 'DESC'], [literal('avgRating'), 'DESC']],
           limit: 5,
         })
       : [],
@@ -68,6 +88,17 @@ const getStats = asyncHandler(async (req, res) => {
       : [],
   ]);
 
+  const topReviewedBooks = (topReviewedRaw || [])
+    .filter((item) => item.book)
+    .map((item) => ({
+      id: item.book.id,
+      productName: item.book.productName,
+      author: item.book.author,
+      productType: item.book.productType,
+      avgRating: Number(Number(item.get('avgRating') || 0).toFixed(1)),
+      reviewCount: Number(item.get('reviewCount') || 0),
+    }));
+
   const topFavoritedBooks = (topFavoritedRaw || [])
     .filter((item) => item.book)
     .map((item) => ({
@@ -83,16 +114,17 @@ const getStats = asyncHandler(async (req, res) => {
       totalBooks,
       totalUsers,
       adminCount,
-      totalFavorites,
+      lockedUsers,
+      totalReviews,
       newContacts,
       repliedContacts,
       genreCount,
-      booksWithLinks,
       booksByGenre: (booksByGenre || []).map((g) => ({
         productType: g.productType || 'Khác',
         count: Number(g.count || 0),
       })),
       recentUsers,
+      topReviewedBooks,
       topFavoritedBooks,
     },
   });

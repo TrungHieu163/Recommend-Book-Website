@@ -45,9 +45,26 @@
         listEl.classList.remove('d-none');
         listEl.innerHTML = items
           .map((c) => {
-            let badge = '<span class="badge bg-danger-subtle text-danger">Mới gửi</span>';
+            let badge = '<span class="badge bg-primary-subtle text-primary">Đã gửi</span>';
             if (c.status === 'read') badge = '<span class="badge bg-secondary-subtle text-secondary">Đã xem</span>';
-            if (c.status === 'replied') badge = '<span class="badge bg-success-subtle text-success">Đã phản hồi</span>';
+            if (c.status === 'replied') {
+              badge =
+                c.userSeenReply === false
+                  ? '<span class="badge bg-danger">Phản hồi mới</span>'
+                  : '<span class="badge bg-success-subtle text-success">Đã phản hồi</span>';
+            }
+
+            const replyBlock = c.adminReply
+              ? `
+                <div class="mt-3 p-3 rounded-3 bg-success-subtle bg-opacity-50 border border-success-subtle">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="small fw-bold text-success"><i class="bi bi-reply-fill me-1"></i>Phản hồi từ Quản trị viên</span>
+                    ${c.repliedAt ? `<small class="text-muted">${formatDate(c.repliedAt)}</small>` : ''}
+                  </div>
+                  <p class="mb-0 small text-dark" style="white-space: pre-line;">${escapeHtml(c.adminReply)}</p>
+                </div>
+              `
+              : '';
 
             return `
               <div class="card border-0 shadow-sm rounded-4">
@@ -60,6 +77,7 @@
                     </div>
                   </div>
                   <p class="text-secondary small mb-0" style="white-space: pre-line;">${escapeHtml(c.message)}</p>
+                  ${replyBlock}
                 </div>
               </div>
             `;

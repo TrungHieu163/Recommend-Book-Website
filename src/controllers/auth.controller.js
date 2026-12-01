@@ -5,9 +5,15 @@
  * Hỗ trợ cả API JSON và render giao diện EJS
  */
 
+const crypto = require('crypto');
 const authService = require('../services/auth.service');
 const models = require('../models');
-const { forgotPasswordSchema, resetPasswordSchema } = require('../validators/auth.schema');
+const {
+  registerSchema,
+  loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
+} = require('../validators/auth.schema');
 
 /**
  * Lấy danh sách thể loại sách hiện có cho chips chọn thể loại khi đăng ký
@@ -42,13 +48,57 @@ async function getAvailableGenres() {
 }
 
 /**
- * Lọc đường dẫn chuyển tiếp để chống open redirect
+ * Lọc đường dẫn chuyển tiếp để chống open redirect và tránh lặp về trang login/register
  */
 function sanitizeNextUrl(url) {
   if (typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')) {
+    const lower = url.toLowerCase();
+    if (
+      lower.startsWith('/login') ||
+      lower.startsWith('/auth/login') ||
+      lower.startsWith('/register') ||
+      lower.startsWith('/auth/register')
+    ) {
+      return '/';
+    }
     return url;
   }
   return '/';
+}
+
+/**
+ * Thiết lập và lưu session vào store (MySQL) trước khi gửi response/redirect
+ */
+function establishUserSession(req, userId, { regenerate = false } = {}) {
+  return new Promise((resolve, reject) => {
+    if (!req.session) {
+      return resolve();
+    }
+
+    const saveWithUser = () => {
+      req.session.userId = userId;
+      if (!req.session.csrfToken) {
+        req.session.csrfToken = crypto.randomBytes(32).toString('hex');
+      }
+      if (typeof req.session.save === 'function') {
+        req.session.save((saveErr) => {
+          if (saveErr) return reject(saveErr);
+          return resolve();
+        });
+      } else {
+        return resolve();
+      }
+    };
+
+    if (regenerate && typeof req.session.regenerate === 'function') {
+      req.session.regenerate((regenErr) => {
+        if (regenErr) return reject(regenErr);
+        return saveWithUser();
+      });
+    } else {
+      saveWithUser();
+    }
+  });
 }
 
 // ==================== API HANDLERS ====================
@@ -56,9 +106,7 @@ function sanitizeNextUrl(url) {
 async function apiRegister(req, res) {
   const user = await authService.register(req.body);
 
-  if (req.session) {
-    req.session.userId = user.id;
-  }
+  await establishUserSession(req, user.id, { regenerate: false });
 
   return res.status(201).json({
     success: true,
@@ -70,20 +118,10 @@ async function apiRegister(req, res) {
 async function apiLogin(req, res) {
   const user = await authService.login(req.body);
 
-  if (req.session) {
-    // Tái tạo session để phòng chống Session Fixation
-    req.session.regenerate((err) => {
-      if (err) {
-        return res.status(500).json({ success: false, message: 'Lỗi thiết lập phiên đăng nhập' });
-      }
-      req.session.userId = user.id;
-      return res.json({
-        success: true,
-        message: 'Đăng nhập thành công',
-        data: user,
-      });
-    });
-    return;
+  try {
+    await establishUserSession(req, user.id, { regenerate: true });
+  } catch (_err) {
+    return res.status(500).json({ success: false, message: 'Không thể khởi tạo phiên đăng nhập. Vui lòng thử lại.' });
   }
 
   return res.json({
@@ -130,6 +168,7 @@ async function renderLogin(req, res) {
     title: 'Đăng nhập',
     activeNav: 'login',
     nextUrl,
+    email: '',
     error: null,
     resetSuccess: req.query.reset === 'success',
   });
@@ -145,53 +184,85 @@ async function renderRegister(req, res) {
     title: 'Đăng ký tài khoản',
     activeNav: 'register',
     availableGenres: genres,
+    formData: {},
     error: null,
   });
 }
 
 async function handleWebLogin(req, res) {
   const nextUrl = sanitizeNextUrl(req.body.next || req.query.next);
+  const enteredEmail = typeof req.body?.email === 'string' ? req.body.email.trim() : '';
+
+  const parsed = loginSchema.safeParse(req.body || {});
+  if (!parsed.success) {
+    return res.status(400).render('auth/login', {
+      title: 'Đăng nhập',
+      activeNav: 'login',
+      nextUrl,
+      email: enteredEmail,
+      error: parsed.error.issues[0]?.message || 'Vui lòng nhập đầy đủ email và mật khẩu.',
+      resetSuccess: false,
+    });
+  }
 
   try {
-    const user = await authService.login(req.body);
-    req.session.regenerate((err) => {
-      if (!err) {
-        req.session.userId = user.id;
-      }
-      return res.redirect(nextUrl);
-    });
+    const user = await authService.login(parsed.data);
+    await establishUserSession(req, user.id, { regenerate: true });
+    return res.redirect(nextUrl);
   } catch (error) {
     return res.status(error.statusCode || 400).render('auth/login', {
       title: 'Đăng nhập',
       activeNav: 'login',
       nextUrl,
-      error: error.message,
+      email: enteredEmail,
+      error: error.message || 'Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.',
+      resetSuccess: false,
     });
   }
 }
 
 async function handleWebRegister(req, res) {
   const genres = await getAvailableGenres();
+  const formData = {
+    fullName: typeof req.body?.fullName === 'string' ? req.body.fullName.trim() : '',
+    email: typeof req.body?.email === 'string' ? req.body.email.trim() : '',
+    phone: typeof req.body?.phone === 'string' ? req.body.phone.trim() : '',
+  };
 
   try {
-    const body = { ...req.body };
+    const body = { ...(req.body || {}) };
     if (typeof body.preferredGenres === 'string') {
       try {
         body.preferredGenres = JSON.parse(body.preferredGenres);
       } catch (_e) {
-        body.preferredGenres = body.preferredGenres.split(',').map((s) => s.trim()).filter(Boolean);
+        body.preferredGenres = body.preferredGenres
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
       }
     }
 
-    const user = await authService.register(body);
-    req.session.userId = user.id;
+    const parsed = registerSchema.safeParse(body);
+    if (!parsed.success) {
+      return res.status(400).render('auth/register', {
+        title: 'Đăng ký tài khoản',
+        activeNav: 'register',
+        availableGenres: genres,
+        formData,
+        error: parsed.error.issues[0]?.message || 'Thông tin đăng ký chưa hợp lệ.',
+      });
+    }
+
+    const user = await authService.register(parsed.data);
+    await establishUserSession(req, user.id, { regenerate: true });
     return res.redirect('/');
   } catch (error) {
     return res.status(error.statusCode || 400).render('auth/register', {
       title: 'Đăng ký tài khoản',
       activeNav: 'register',
       availableGenres: genres,
-      error: error.message,
+      formData,
+      error: error.message || 'Đăng ký thất bại. Vui lòng thử lại.',
     });
   }
 }
@@ -221,12 +292,12 @@ function renderForgotPassword(req, res) {
 }
 
 async function handleWebForgotPassword(req, res) {
-  const parsed = forgotPasswordSchema.safeParse(req.body);
+  const parsed = forgotPasswordSchema.safeParse(req.body || {});
   if (!parsed.success) {
     return res.status(400).render('auth/forgot-password', {
       title: 'Quên mật khẩu',
       activeNav: 'login',
-      error: parsed.error.issues[0].message,
+      error: parsed.error.issues[0]?.message || 'Địa chỉ email không hợp lệ.',
       successMessage: null,
       resetLink: null,
     });
@@ -258,14 +329,14 @@ function renderResetPassword(req, res) {
 }
 
 async function handleWebResetPassword(req, res) {
-  const token = String(req.body.token || '').trim();
-  const parsed = resetPasswordSchema.safeParse(req.body);
+  const token = String(req.body?.token || '').trim();
+  const parsed = resetPasswordSchema.safeParse(req.body || {});
   if (!parsed.success) {
     return res.status(400).render('auth/reset-password', {
       title: 'Đặt lại mật khẩu',
       activeNav: 'login',
       token,
-      error: parsed.error.issues[0].message,
+      error: parsed.error.issues[0]?.message || 'Thông tin mật khẩu mới chưa hợp lệ.',
     });
   }
 
@@ -277,7 +348,7 @@ async function handleWebResetPassword(req, res) {
       title: 'Đặt lại mật khẩu',
       activeNav: 'login',
       token,
-      error: error.message,
+      error: error.message || 'Không thể đặt lại mật khẩu. Vui lòng thử lại.',
     });
   }
 }

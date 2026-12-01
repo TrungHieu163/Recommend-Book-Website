@@ -65,23 +65,30 @@ const createBookSchema = z.object({
     .optional()
     .or(z.literal('')),
   productName: z
-    .string({ required_error: 'Tên sách không được để trống' })
+    .string({ error: 'Tên sách không được để trống' })
     .trim()
     .min(2, 'Tên sách phải có ít nhất 2 ký tự')
     .max(200, 'Tên sách tối đa 200 ký tự'),
   productType: z
-    .string({ required_error: 'Thể loại không được để trống' })
+    .string({ error: 'Thể loại không được để trống' })
     .trim()
     .min(1, 'Thể loại không được để trống')
     .max(100, 'Thể loại tối đa 100 ký tự'),
   author: z.string().trim().max(150, 'Tên tác giả tối đa 150 ký tự').optional().or(z.literal('')),
   publisher: z.string().trim().max(150, 'Tên NXB tối đa 150 ký tự').optional().or(z.literal('')),
   publishYear: z
-    .preprocess((val) => (val ? parseInt(val, 10) : undefined), z.number().int().min(1000).max(new Date().getFullYear() + 1))
+    .preprocess(
+      (val) => (val ? parseInt(val, 10) : undefined),
+      z
+        .number({ error: 'Năm xuất bản phải là số nguyên' })
+        .int('Năm xuất bản phải là số nguyên')
+        .min(1000, 'Năm xuất bản tối thiểu là 1000')
+        .max(new Date().getFullYear() + 1, 'Năm xuất bản không hợp lệ'),
+    )
     .optional(),
   isbn: z.string().trim().max(20, 'ISBN tối đa 20 ký tự').optional().or(z.literal('')),
   description: z.string().trim().max(5000, 'Mô tả tối đa 5000 ký tự').optional().or(z.literal('')),
-  pathImage: z.string().trim().max(500).optional().or(z.literal('')),
+  pathImage: z.string().trim().max(500, 'Đường dẫn ảnh tối đa 500 ký tự').optional().or(z.literal('')),
   tags: tagsSchema,
   buyLinks: buyLinksSchema,
 });

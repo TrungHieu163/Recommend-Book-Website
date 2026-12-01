@@ -30,11 +30,11 @@
 
           <div class="mb-3">
             <label for="email" class="form-label small fw-semibold">Email</label>
-            <div class="input-group">
+            <div class="input-group has-validation">
               <span class="input-group-text bg-white"><i class="bi bi-envelope text-muted"></i></span>
-              <input type="email" class="form-control" id="email" name="email" placeholder="name@example.com" required autofocus>
+              <input type="email" class="form-control" id="email" name="email" value="<%= typeof email !== 'undefined' ? email : '' %>" placeholder="name@example.com" required autofocus>
+              <div class="invalid-feedback small">Vui lòng nhập địa chỉ email hợp lệ.</div>
             </div>
-            <div class="invalid-feedback small">Vui lòng nhập email hợp lệ.</div>
           </div>
 
           <div class="mb-4">
@@ -42,11 +42,11 @@
               <label for="password" class="form-label small fw-semibold mb-0">Mật khẩu</label>
               <a href="/forgot-password" class="small text-primary text-decoration-none">Quên mật khẩu?</a>
             </div>
-            <div class="input-group">
+            <div class="input-group has-validation">
               <span class="input-group-text bg-white"><i class="bi bi-lock text-muted"></i></span>
               <input type="password" class="form-control" id="password" name="password" placeholder="••••••••" required>
+              <div class="invalid-feedback small">Vui lòng nhập mật khẩu.</div>
             </div>
-            <div class="invalid-feedback small">Vui lòng nhập mật khẩu.</div>
           </div>
 
           <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold shadow-sm" id="btnLogin">
@@ -63,3 +63,5 @@
     </div>
   </div>
 </div>
+
+<script src="/js/auth.js"></script>

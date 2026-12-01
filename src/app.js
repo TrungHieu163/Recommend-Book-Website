@@ -23,6 +23,8 @@ const meRoutes = require('./routes/me.routes');
 const aiRoutes = require('./routes/ai.routes');
 const adminApiRoutes = require('./routes/admin.routes');
 const reviewRoutes = require('./routes/review.routes');
+const models = require('./models');
+const env = require('./config/env');
 
 const app = express();
 
@@ -53,11 +55,27 @@ app.use(csrfMiddleware);
 app.use(attachUser);
 
 // Biến locals mặc định cho view EJS
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   res.locals.currentUser = req.user ? (typeof req.user.toJSON === 'function' ? req.user.toJSON() : req.user) : null;
   res.locals.csrfToken = req.session ? req.session.csrfToken || '' : '';
   res.locals.title = '';
   res.locals.activeNav = '';
+  res.locals.unreadReplyCount = 0;
+
+  if (!env.isTest && req.user && models.Contact && !req.originalUrl.startsWith('/api')) {
+    try {
+      res.locals.unreadReplyCount = await models.Contact.count({
+        where: {
+          userId: req.user.id,
+          status: 'replied',
+          userSeenReply: false,
+        },
+      });
+    } catch (_e) {
+      res.locals.unreadReplyCount = 0;
+    }
+  }
+
   next();
 });
 

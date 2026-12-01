@@ -145,8 +145,16 @@ class MeController {
       offset,
     });
 
+    const data = rows.map((row) => (typeof row.toJSON === 'function' ? row.toJSON() : row));
+
+    // Đánh dấu đã xem các phản hồi sau khi lấy dữ liệu để lần tải sau tắt badge thông báo
+    await models.Contact.update(
+      { userSeenReply: true },
+      { where: { userId: req.user.id, status: 'replied', userSeenReply: false } },
+    ).catch(() => {});
+
     return res.json({
-      data: rows,
+      data,
       pagination: {
         page,
         limit,
