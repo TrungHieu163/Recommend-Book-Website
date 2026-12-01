@@ -22,6 +22,9 @@ const pageAccountRoutes = require('./routes/pageAccount.routes');
 const meRoutes = require('./routes/me.routes');
 const aiRoutes = require('./routes/ai.routes');
 const adminApiRoutes = require('./routes/admin.routes');
+const reviewRoutes = require('./routes/review.routes');
+const models = require('./models');
+const env = require('./config/env');
 
 const app = express();
 
@@ -52,11 +55,27 @@ app.use(csrfMiddleware);
 app.use(attachUser);
 
 // Biến locals mặc định cho view EJS
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   res.locals.currentUser = req.user ? (typeof req.user.toJSON === 'function' ? req.user.toJSON() : req.user) : null;
   res.locals.csrfToken = req.session ? req.session.csrfToken || '' : '';
   res.locals.title = '';
   res.locals.activeNav = '';
+  res.locals.unreadReplyCount = 0;
+
+  if (!env.isTest && req.user && models.Contact && !req.originalUrl.startsWith('/api')) {
+    try {
+      res.locals.unreadReplyCount = await models.Contact.count({
+        where: {
+          userId: req.user.id,
+          status: 'replied',
+          userSeenReply: false,
+        },
+      });
+    } catch (_e) {
+      res.locals.unreadReplyCount = 0;
+    }
+  }
+
   next();
 });
 
@@ -85,6 +104,7 @@ app.get('/health', async (req, res) => {
 
 // Mount BookTools routes TRƯỚC book routes (B sở hữu: xóa, sao chép, types, bulk)
 app.use('/api/books', bookToolsRoutes);
+app.use('/api/books', reviewRoutes);
 
 // Mount API Books (A sở hữu)
 app.use('/api/books', bookRoutes);
@@ -99,6 +119,7 @@ app.use('/', aiRoutes);
 
 // Bảo vệ phân quyền cho các route Quản trị viên (F13)
 app.use('/admin', requireAdmin);
+app.use('/api/admin', requireAdmin);
 
 // Mount Admin API (Dashboard stats, User management)
 app.use('/api/admin', adminApiRoutes);

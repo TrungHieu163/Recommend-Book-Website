@@ -53,6 +53,22 @@ class Contact extends Model {
           allowNull: true,
           field: 'user_id',
         },
+        adminReply: {
+          type: DataTypes.TEXT,
+          allowNull: true,
+          field: 'admin_reply',
+        },
+        repliedAt: {
+          type: DataTypes.DATE,
+          allowNull: true,
+          field: 'replied_at',
+        },
+        userSeenReply: {
+          type: DataTypes.BOOLEAN,
+          allowNull: false,
+          defaultValue: false,
+          field: 'user_seen_reply',
+        },
       },
       {
         sequelize,

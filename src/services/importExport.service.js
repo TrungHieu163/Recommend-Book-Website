@@ -329,8 +329,8 @@ function parseJsonData(content) {
   let parsed;
   try {
     parsed = typeof content === 'string' ? JSON.parse(content) : content;
-  } catch (err) {
-    throw new AppError('VALIDATION_ERROR', `Lỗi phân tích JSON: ${err.message}`, 400);
+  } catch (_err) {
+    throw new AppError('VALIDATION_ERROR', 'Định dạng tệp JSON không hợp lệ, vui lòng kiểm tra lại cấu trúc.', 400);
   }
 
   // Hỗ trợ cả mảng lẫn { books: [...] }
@@ -353,8 +353,8 @@ function parseXmlData(content) {
   let parsed;
   try {
     parsed = parser.parse(typeof content === 'string' ? content : content.toString('utf8'));
-  } catch (err) {
-    throw new AppError('VALIDATION_ERROR', `Lỗi phân tích XML: ${err.message}`, 400);
+  } catch (_err) {
+    throw new AppError('VALIDATION_ERROR', 'Định dạng tệp XML không hợp lệ, vui lòng kiểm tra lại cấu trúc.', 400);
   }
 
   if (parsed && parsed.books && Array.isArray(parsed.books.book)) {

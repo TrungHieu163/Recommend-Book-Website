@@ -27,4 +27,15 @@ router.post('/auth/logout', authController.handleWebLogout);
 router.get('/logout', authController.handleWebLogout);
 router.get('/auth/logout', authController.handleWebLogout);
 
+// Quên mật khẩu & Đặt lại mật khẩu
+router.get('/forgot-password', authController.renderForgotPassword);
+router.get('/auth/forgot-password', authController.renderForgotPassword);
+router.post('/forgot-password', authController.handleWebForgotPassword);
+router.post('/auth/forgot-password', authController.handleWebForgotPassword);
+
+router.get('/reset-password', authController.renderResetPassword);
+router.get('/auth/reset-password', authController.renderResetPassword);
+router.post('/reset-password', authController.handleWebResetPassword);
+router.post('/auth/reset-password', authController.handleWebResetPassword);
+
 module.exports = router;

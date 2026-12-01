@@ -42,11 +42,11 @@ const listContacts = asyncHandler(async (req, res) => {
 });
 
 /**
- * PATCH /api/admin/contacts/:id — Cập nhật trạng thái liên hệ
+ * PATCH /api/admin/contacts/:id — Cập nhật trạng thái & phản hồi liên hệ
  */
 const updateStatus = asyncHandler(async (req, res) => {
-  const { status } = req.validatedBody || req.body;
-  const updated = await contactService.updateContactStatus(req.params.id, status);
+  const { status, adminReply } = req.validatedBody || req.body;
+  const updated = await contactService.updateContactStatus(req.params.id, status, adminReply);
 
   return res.status(200).json({
     success: true,

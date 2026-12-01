@@ -63,20 +63,37 @@ async function listContacts({ page = 1, limit = 15, status } = {}) {
 }
 
 /**
- * Cập nhật trạng thái liên hệ (new, read, replied)
+ * Cập nhật trạng thái và phản hồi liên hệ (new, read, replied)
  */
-async function updateContactStatus(id, newStatus) {
+async function updateContactStatus(id, newStatus, adminReply) {
   const contactId = parseInt(id, 10);
   if (!contactId || isNaN(contactId) || contactId <= 0) {
-    throw new AppError('VALIDATION_ERROR', 'ID liên hệ không hợp lệ', 400);
+    throw new AppError('VALIDATION_ERROR', 'Mã liên hệ không hợp lệ', 400);
   }
 
   const contact = await models.Contact.findByPk(contactId);
   if (!contact) {
-    throw new AppError('NOT_FOUND', `Không tìm thấy liên hệ với ID ${contactId}`, 404);
+    throw new AppError('NOT_FOUND', 'Không tìm thấy tin nhắn liên hệ này', 404);
   }
 
-  contact.status = newStatus;
+  const trimmedReply = typeof adminReply === 'string' ? adminReply.trim() : undefined;
+  if (trimmedReply !== undefined) {
+    contact.adminReply = trimmedReply || null;
+    if (trimmedReply) {
+      contact.repliedAt = new Date();
+      contact.status = newStatus === 'new' ? 'replied' : newStatus;
+      contact.userSeenReply = false;
+    } else {
+      contact.status = newStatus;
+    }
+  } else {
+    contact.status = newStatus;
+    if (newStatus === 'replied') {
+      if (!contact.repliedAt) contact.repliedAt = new Date();
+      contact.userSeenReply = false;
+    }
+  }
+
   await contact.save();
 
   return contact;

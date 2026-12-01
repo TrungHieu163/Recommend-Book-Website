@@ -6,6 +6,7 @@
 
 const favoriteService = require('../services/favorite.service');
 const profileService = require('../services/profile.service');
+const models = require('../models');
 const AppError = require('../utils/AppError');
 const { updateProfileSchema, changePasswordSchema } = require('../validators/auth.schema');
 
@@ -120,6 +121,56 @@ class MeController {
       title: 'Hồ sơ & Sở thích',
       activeNav: 'profile',
       user: profile,
+    });
+  }
+
+  // ==================== LỊCH SỬ LIÊN HỆ CỦA TÔI ====================
+
+  /**
+   * GET /api/me/contacts — Lấy danh sách liên hệ của chính người dùng
+   */
+  async getMyContacts(req, res) {
+    if (!models.Contact) {
+      return res.json({ data: [], pagination: { page: 1, limit: 15, total: 0, totalPages: 1 } });
+    }
+
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 15));
+    const offset = (page - 1) * limit;
+
+    const { count: total, rows } = await models.Contact.findAndCountAll({
+      where: { userId: req.user.id },
+      order: [['id', 'DESC']],
+      limit,
+      offset,
+    });
+
+    const data = rows.map((row) => (typeof row.toJSON === 'function' ? row.toJSON() : row));
+
+    // Đánh dấu đã xem các phản hồi sau khi lấy dữ liệu để lần tải sau tắt badge thông báo
+    await models.Contact.update(
+      { userSeenReply: true },
+      { where: { userId: req.user.id, status: 'replied', userSeenReply: false } },
+    ).catch(() => {});
+
+    return res.json({
+      data,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit) || 1,
+      },
+    });
+  }
+
+  /**
+   * Render trang /me/contacts
+   */
+  renderMyContactsPage(req, res) {
+    return res.render('store/my-contacts', {
+      title: 'Liên hệ của tôi',
+      activeNav: 'my-contacts',
     });
   }
 }

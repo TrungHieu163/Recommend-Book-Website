@@ -15,16 +15,24 @@
           <h4 class="card-title fw-bold mb-1">
             <i class="bi bi-people-fill text-primary me-2"></i>Quản lý tài khoản người dùng
           </h4>
-          <p class="text-muted small mb-0">Xem, phân quyền và quản lý tài khoản trong hệ thống</p>
+          <p class="text-muted small mb-0">Tìm kiếm, phân quyền, khóa/mở khóa và quản lý tài khoản trong hệ thống</p>
         </div>
 
-        <!-- Lọc theo vai trò -->
-        <div class="d-flex gap-2 align-items-center">
-          <label for="roleFilter" class="small text-muted text-nowrap">Vai trò:</label>
-          <select class="form-select form-select-sm" id="roleFilter" style="width: 150px;">
-            <option value="">Tất cả</option>
+        <!-- Tìm kiếm & Lọc -->
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <div class="input-group input-group-sm" style="width: 240px;">
+            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" class="form-control" id="userSearchInput" placeholder="Tìm tên hoặc email...">
+          </div>
+          <select class="form-select form-select-sm" id="roleFilter" style="width: 140px;">
+            <option value="">Tất cả vai trò</option>
             <option value="admin">Quản trị viên</option>
             <option value="user">Người dùng</option>
+          </select>
+          <select class="form-select form-select-sm" id="statusFilter" style="width: 140px;">
+            <option value="">Tất cả trạng thái</option>
+            <option value="active">Hoạt động</option>
+            <option value="locked">Đã khóa</option>
           </select>
         </div>
       </div>
@@ -35,13 +43,13 @@
           <thead class="table-light">
             <tr>
               <th scope="col" style="width: 60px;">ID</th>
-              <th scope="col" style="width: 200px;">Họ tên</th>
-              <th scope="col" style="width: 220px;">Email</th>
-              <th scope="col" style="width: 130px;">Điện thoại</th>
-              <th scope="col" style="width: 120px;">Vai trò</th>
-              <th scope="col" style="width: 130px;">Thể loại YT</th>
+              <th scope="col">Họ tên</th>
+              <th scope="col">Email</th>
+              <th scope="col">Điện thoại</th>
+              <th scope="col" style="width: 110px;">Vai trò</th>
+              <th scope="col" style="width: 110px;">Trạng thái</th>
               <th scope="col" style="width: 150px;">Ngày tạo</th>
-              <th scope="col" style="width: 120px;" class="text-center">Thao tác</th>
+              <th scope="col" style="width: 140px;" class="text-center">Thao tác</th>
             </tr>
           </thead>
           <tbody id="usersTableBody">
@@ -71,7 +79,7 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content shadow border-0">
       <div class="modal-header bg-light">
-        <h5 class="modal-title fw-bold" id="userDetailModalLabel">Chi tiết người dùng</h5>
+        <h5 class="modal-title fw-bold" id="userDetailModalLabel">Chi tiết & Phân quyền người dùng</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
       </div>
       <div class="modal-body p-4">
@@ -94,11 +102,18 @@
             <label class="small text-muted fw-bold">Thể loại yêu thích:</label>
             <div id="userDetailGenres">—</div>
           </div>
-          <div class="col-12">
+          <div class="col-6">
             <label for="userRoleSelect" class="small text-muted fw-bold">Vai trò:</label>
             <select class="form-select form-select-sm" id="userRoleSelect">
               <option value="user">Người dùng</option>
               <option value="admin">Quản trị viên</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label for="userStatusSelect" class="small text-muted fw-bold">Trạng thái tài khoản:</label>
+            <select class="form-select form-select-sm" id="userStatusSelect">
+              <option value="true">Hoạt động</option>
+              <option value="false">Đã khóa</option>
             </select>
           </div>
         </div>

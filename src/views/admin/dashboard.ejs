@@ -12,87 +12,69 @@
   <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
     <div>
       <h3 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-primary me-2"></i>Bảng điều khiển Quản trị</h3>
-      <p class="text-muted small mb-0">Tổng quan hệ thống BookWeb AI</p>
+      <p class="text-muted small mb-0">Tổng quan tình trạng dữ liệu và vận hành BookWeb AI</p>
     </div>
     <div class="text-muted small">
       <i class="bi bi-clock me-1"></i>Cập nhật lúc: <span id="dashboardUpdateTime">—</span>
     </div>
   </div>
 
-  <!-- Thẻ thống kê chính -->
+  <!-- Thẻ thống kê tổng quan (3 thẻ cân đối, không thừa lượt yêu thích) -->
   <div class="row g-4 mb-4">
-    <!-- Tổng sách -->
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-md-4">
       <div class="card border-0 shadow-sm rounded-4 h-100">
         <div class="card-body d-flex align-items-center gap-3 p-4">
           <div class="rounded-3 bg-primary-subtle text-primary d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; min-width: 56px;">
             <i class="bi bi-book-half fs-3"></i>
           </div>
           <div>
-            <div class="text-muted small fw-semibold text-uppercase">Tổng sách</div>
+            <div class="text-muted small fw-semibold text-uppercase">Tổng kho sách</div>
             <div class="fs-3 fw-bold" id="statTotalBooks">
               <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
             </div>
+            <div class="text-muted" style="font-size: 0.78rem;"><span id="statGenreCount">—</span> thể loại khác nhau</div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Tổng người dùng -->
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-md-4">
       <div class="card border-0 shadow-sm rounded-4 h-100">
         <div class="card-body d-flex align-items-center gap-3 p-4">
           <div class="rounded-3 bg-success-subtle text-success d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; min-width: 56px;">
             <i class="bi bi-people-fill fs-3"></i>
           </div>
           <div>
-            <div class="text-muted small fw-semibold text-uppercase">Người dùng</div>
+            <div class="text-muted small fw-semibold text-uppercase">Tài khoản người dùng</div>
             <div class="fs-3 fw-bold" id="statTotalUsers">
               <span class="spinner-border spinner-border-sm text-success" role="status"></span>
             </div>
+            <div class="text-muted" style="font-size: 0.78rem;"><span id="statAdminCount">—</span> quản trị viên &bull; <span id="statLockedUsers">—</span> bị khóa</div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Liên hệ mới -->
-    <div class="col-sm-6 col-xl-3">
+    <div class="col-md-4">
       <div class="card border-0 shadow-sm rounded-4 h-100">
         <div class="card-body d-flex align-items-center gap-3 p-4">
           <div class="rounded-3 bg-warning-subtle text-warning d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; min-width: 56px;">
             <i class="bi bi-envelope-open-fill fs-3"></i>
           </div>
           <div>
-            <div class="text-muted small fw-semibold text-uppercase">Liên hệ mới</div>
+            <div class="text-muted small fw-semibold text-uppercase">Liên hệ chờ xử lý</div>
             <div class="fs-3 fw-bold" id="statNewContacts">
               <span class="spinner-border spinner-border-sm text-warning" role="status"></span>
             </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Tổng yêu thích -->
-    <div class="col-sm-6 col-xl-3">
-      <div class="card border-0 shadow-sm rounded-4 h-100">
-        <div class="card-body d-flex align-items-center gap-3 p-4">
-          <div class="rounded-3 bg-danger-subtle text-danger d-flex align-items-center justify-content-center" style="width: 56px; height: 56px; min-width: 56px;">
-            <i class="bi bi-heart-fill fs-3"></i>
-          </div>
-          <div>
-            <div class="text-muted small fw-semibold text-uppercase">Lượt yêu thích</div>
-            <div class="fs-3 fw-bold" id="statTotalFavorites">
-              <span class="spinner-border spinner-border-sm text-danger" role="status"></span>
-            </div>
+            <div class="text-muted" style="font-size: 0.78rem;"><span id="statRepliedContacts">—</span> tin nhắn đã phản hồi</div>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Hàng 2: Shortcuts + Thống kê phụ -->
+  <!-- Hàng 2: Shortcuts + Thống kê vận hành thiết thực -->
   <div class="row g-4">
-    <!-- Shortcuts quản trị -->
     <div class="col-lg-6">
       <div class="card border-0 shadow-sm rounded-4 h-100">
         <div class="card-body p-4">
@@ -139,37 +121,46 @@
       </div>
     </div>
 
-    <!-- Thống kê phụ -->
     <div class="col-lg-6">
       <div class="card border-0 shadow-sm rounded-4 h-100">
         <div class="card-body p-4">
-          <h5 class="fw-bold mb-3"><i class="bi bi-bar-chart-line text-primary me-2"></i>Thống kê chi tiết</h5>
-          <ul class="list-group list-group-flush">
-            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-              <span class="text-muted"><i class="bi bi-tags me-2 text-primary"></i>Số thể loại sách</span>
-              <span class="badge bg-primary-subtle text-primary rounded-pill fs-6" id="statGenreCount">
-                <span class="spinner-border spinner-border-sm" role="status"></span>
-              </span>
-            </li>
-            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-              <span class="text-muted"><i class="bi bi-person-check me-2 text-success"></i>Admin</span>
-              <span class="badge bg-success-subtle text-success rounded-pill fs-6" id="statAdminCount">
-                <span class="spinner-border spinner-border-sm" role="status"></span>
-              </span>
-            </li>
-            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-              <span class="text-muted"><i class="bi bi-envelope-check me-2 text-info"></i>Liên hệ đã phản hồi</span>
-              <span class="badge bg-info-subtle text-info rounded-pill fs-6" id="statRepliedContacts">
-                <span class="spinner-border spinner-border-sm" role="status"></span>
-              </span>
-            </li>
-            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-              <span class="text-muted"><i class="bi bi-link-45deg me-2 text-secondary"></i>Sách có link mua</span>
-              <span class="badge bg-secondary-subtle text-secondary rounded-pill fs-6" id="statBooksWithLinks">
-                <span class="spinner-border spinner-border-sm" role="status"></span>
-              </span>
-            </li>
-          </ul>
+          <h5 class="fw-bold mb-3"><i class="bi bi-trophy-fill text-warning me-2"></i>BXH sách được yêu thích</h5>
+          <div id="topFavoritedList" class="small text-muted">
+            <div class="d-flex align-items-center gap-2 py-3">
+              <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+              <span>Đang tải bảng xếp hạng...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hàng 3: Phân bố thể loại, Sách được đánh giá cao & Người dùng mới -->
+  <div class="row g-4 mt-1">
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart text-primary me-2"></i>Sách theo thể loại</h5>
+          <div id="genreDistributionList" class="small text-muted">Đang tải...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3"><i class="bi bi-star-fill text-warning me-2"></i>Sách được đánh giá nhiều</h5>
+          <div id="topReviewedList" class="small text-muted">Đang tải...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 h-100">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3"><i class="bi bi-person-plus text-success me-2"></i>Người dùng mới</h5>
+          <div id="recentUsersList" class="small text-muted">Đang tải...</div>
         </div>
       </div>
     </div>

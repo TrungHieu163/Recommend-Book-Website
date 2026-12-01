@@ -38,6 +38,17 @@
 
       <ul class="navbar-nav ms-auto align-items-center gap-2">
         <% if (typeof currentUser !== 'undefined' && currentUser) { %>
+          <% const replyBadgeCount = typeof unreadReplyCount !== 'undefined' ? Number(unreadReplyCount) : 0; %>
+          <li class="nav-item">
+            <a class="nav-link position-relative" href="/me/contacts" title="Liên hệ & Phản hồi">
+              <i class="bi bi-bell-fill <%= replyBadgeCount > 0 ? 'text-warning' : 'text-light' %>"></i>
+              <% if (replyBadgeCount > 0) { %>
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
+                  <%= replyBadgeCount %>
+                </span>
+              <% } %>
+            </a>
+          </li>
           <li class="nav-item">
             <a class="nav-link" href="/me/favorites" title="Sách yêu thích">
               <i class="bi bi-heart-fill text-danger me-1"></i>Yêu thích
@@ -53,6 +64,14 @@
             </a>
             <ul class="dropdown-menu dropdown-menu-end shadow">
               <li><a class="dropdown-item" href="/me/profile"><i class="bi bi-person me-2"></i>Hồ sơ & Sở thích</a></li>
+              <li>
+                <a class="dropdown-item d-flex justify-content-between align-items-center" href="/me/contacts">
+                  <span><i class="bi bi-chat-left-text me-2"></i>Liên hệ của tôi</span>
+                  <% if (replyBadgeCount > 0) { %>
+                    <span class="badge bg-danger rounded-pill ms-2"><%= replyBadgeCount %></span>
+                  <% } %>
+                </a>
+              </li>
               <li><hr class="dropdown-divider"></li>
               <li>
                 <form action="/auth/logout" method="POST" class="d-inline">

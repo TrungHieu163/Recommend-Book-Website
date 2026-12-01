@@ -64,6 +64,7 @@
         btnSave.addEventListener('click', async () => {
           const id = btnSave.getAttribute('data-id');
           const newStatus = document.getElementById('detailStatusSelect')?.value;
+          const adminReply = document.getElementById('detailAdminReply')?.value || '';
           if (!id || !newStatus) return;
 
           try {
@@ -74,16 +75,18 @@
             };
             if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
 
+            const payloadStatus = adminReply.trim() && newStatus === 'new' ? 'replied' : newStatus;
+
             const res = await fetch(`/api/admin/contacts/${id}`, {
               method: 'PATCH',
               headers,
-              body: JSON.stringify({ status: newStatus }),
+              body: JSON.stringify({ status: payloadStatus, adminReply }),
             });
 
             const json = await res.json();
-            if (!res.ok) throw new Error(json.error?.message || 'Không thể cập nhật trạng thái');
+            if (!res.ok) throw new Error(json.error?.message || 'Không thể cập nhật liên hệ');
 
-            if (window.showToast) window.showToast('success', 'Đã cập nhật trạng thái liên hệ!');
+            if (window.showToast) window.showToast('success', 'Đã lưu trạng thái và phản hồi liên hệ!');
 
             /* global bootstrap */
             const modalEl = document.getElementById('contactDetailModal');
@@ -234,6 +237,9 @@
 
       const select = document.getElementById('detailStatusSelect');
       if (select) select.value = c.status;
+
+      const replyInput = document.getElementById('detailAdminReply');
+      if (replyInput) replyInput.value = c.adminReply || '';
 
       const btnSave = document.getElementById('btnSaveContactStatus');
       if (btnSave) btnSave.setAttribute('data-id', c.id);

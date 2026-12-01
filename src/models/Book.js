@@ -36,6 +36,14 @@ class Book extends Model {
         onDelete: 'CASCADE',
       });
     }
+
+    if (models.BookReview) {
+      this.hasMany(models.BookReview, {
+        foreignKey: 'bookId',
+        as: 'reviews',
+        onDelete: 'CASCADE',
+      });
+    }
   }
 
   static initModel(sequelize, DataTypes) {
