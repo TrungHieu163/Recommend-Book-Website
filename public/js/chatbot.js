@@ -201,8 +201,13 @@
       const bubbleDiv = document.createElement('div');
       bubbleDiv.className = `p-3 ${isFallback ? 'bg-warning-subtle text-dark border border-warning' : 'bg-white text-dark'} rounded-4 shadow-sm small`;
       bubbleDiv.style.maxWidth = '85%';
-      bubbleDiv.style.lineHeight = '1.5';
-      bubbleDiv.textContent = text; // Chống XSS an toàn
+      bubbleDiv.style.lineHeight = '1.55';
+      bubbleDiv.style.whiteSpace = 'pre-line';
+
+      // Định dạng xuống dòng cho các đầu mục sách và **chữ đậm** (vẫn escape HTML chống XSS)
+      const normalizedText = String(text || '').replace(/\s+(-\s+\[BK\d+\]|\[BK\d+\])/gi, '\n$1');
+      const safeHtml = escapeHtml(normalizedText).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      bubbleDiv.innerHTML = safeHtml;
 
       msgDiv.appendChild(avatarDiv);
       msgDiv.appendChild(bubbleDiv);

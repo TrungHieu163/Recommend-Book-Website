@@ -262,9 +262,14 @@
         // 1. Nếu bật "Tìm thông minh (AI)" -> thử gọi POST /api/ai/search (Phase 5)
         if (this.params.smartSearch && this.params.q) {
           try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const aiRes = await fetch('/api/ai/search', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+              },
               body: JSON.stringify({
                 query: this.params.q,
                 productType: this.params.productType || undefined,

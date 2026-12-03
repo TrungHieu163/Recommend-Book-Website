@@ -21,6 +21,30 @@ try {
 // Hằng số cho thuật toán Reciprocal Rank Fusion
 const RRF_K = 60;
 
+const STOP_WORDS = new Set([
+  'co', 'khong', 'ma', 'cho', 'toi', 'minh', 'ban', 'oi', 'a', 'nha', 'nhe',
+  'tim', 'giup', 'goi', 'y', 've', 'sach', 'cuon', 'quyen', 'nao', 'gi',
+  'hay', 'la', 'cua', 'va', 'voi', 'trong', 'mot', 'nhung', 'cac', 'duoc',
+  'muon', 'doc', 'xem', 'hoi', 'thu', 'nay', 'kia', 'do', 'day', 'vay', 'the',
+]);
+
+function extractCleanKeywords(rawQuery) {
+  const normalized = String(rawQuery || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ');
+
+  const tokens = normalized
+    .split(/\s+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
+
+  return tokens;
+}
+
 /**
  * Tìm kiếm lai (Hybrid Search) bằng RRF:
  * 1. Hiểu truy vấn (nếu AI_INTENT_STEP=true)
@@ -65,6 +89,43 @@ async function search({ query, productType, limit = 12 } = {}) {
       limit: 25,
     });
     keywordResults = kwRes.data || [];
+
+    // Nếu câu hỏi tự nhiên quá dài nên khớp nguyên cụm = 0, thử trích xuất cụm từ khóa chính
+    if (keywordResults.length === 0) {
+      const tokens = extractCleanKeywords(cleanQuery);
+      if (tokens.length > 0) {
+        const phraseQuery = tokens.join(' ');
+        if (phraseQuery !== cleanQuery.toLowerCase()) {
+          const phraseRes = await SearchService.search({
+            q: phraseQuery,
+            productType,
+            page: 1,
+            limit: 25,
+          });
+          keywordResults = phraseRes.data || [];
+        }
+
+        // Nếu ghép tất cả token vẫn = 0, thử từng token dài nhất (ưu tiên tên riêng / từ khóa đặc trưng)
+        if (keywordResults.length === 0 && tokens.length > 1) {
+          const sortedTokens = [...tokens].sort((a, b) => b.length - a.length).slice(0, 3);
+          const seenIds = new Set();
+          for (const tok of sortedTokens) {
+            const tokRes = await SearchService.search({
+              q: tok,
+              productType,
+              page: 1,
+              limit: 10,
+            });
+            for (const b of tokRes.data || []) {
+              if (!seenIds.has(b.id)) {
+                seenIds.add(b.id);
+                keywordResults.push(b);
+              }
+            }
+          }
+        }
+      }
+    }
   } catch (err) {
     console.warn('[SmartSearch] Lỗi tìm kiếm từ khóa:', err.message);
   }
