@@ -55,9 +55,10 @@ async function suggestMetadata({ productName = '', description = '', author = ''
   // 2. Dựng prompt gửi tới LLM
   const systemPrompt = `Bạn là trợ lý biên tập sách thông minh. Hãy phân tích thông tin sách để gợi ý thể loại và từ khóa chủ đề (tags).
 Quy tắc:
-1. Thể loại (productType): BẮT BUỘC chọn một trong các thể loại sau: [${validGenres.join(', ')}]. Nếu không khớp thể loại nào trong danh sách, trả về null.
-2. Từ khóa (tags): Đề xuất từ 3 đến 6 từ khóa chủ đề súc tích, viết bằng chữ thường tiếng Việt, không chứa dấu thăng (#), mỗi tag không quá 30 ký tự.
-3. Trả về định dạng JSON hợp lệ: { "productType": string|null, "tags": string[] }`;
+1. Thể loại (productType): Chọn 1 thể loại phù hợp nhất trong danh sách sau: [${validGenres.join(', ')}]. Nếu không có trong danh sách, trả về null.
+2. Từ khóa (tags): LUÔN đề xuất từ 3 đến 5 từ khóa chủ đề súc tích bằng tiếng Việt chữ thường, không chứa dấu #, mỗi tag không quá 30 ký tự (dù chỉ có tên sách, hãy suy luận theo nhan đề hoặc nội dung tác phẩm).
+3. Chỉ trả về đúng JSON có 2 khóa: { "productType": string|null, "tags": string[] }.
+Ví dụ: { "productType": "Văn học", "tags": ["tiểu thuyết", "kinh điển", "phiêu lưu"] }`;
 
   const userContent = `Tên sách: ${name || 'Chưa rõ'}\nTác giả: ${auth || 'Chưa rõ'}\nMô tả nội dung:\n${desc || 'Không có mô tả'}`;
 
@@ -67,6 +68,7 @@ Quy tắc:
     llmResult = await llmClient.generateJson({
       system: systemPrompt,
       messages: [{ role: 'user', content: userContent }],
+      schemaHint: '{ "productType": "string|null", "tags": ["string"] }',
     });
   } catch (err) {
     if (err instanceof AppError) {
@@ -79,18 +81,29 @@ Quy tắc:
     throw new AppError('AI_UNAVAILABLE', 'Phản hồi từ AI không đúng định dạng', 503);
   }
 
-  // 4. Hậu kiểm kết quả
+  const payload = llmResult.data && typeof llmResult.data === 'object' ? llmResult.data : llmResult;
+
+  // 4. Hậu kiểm kết quả (hỗ trợ cả các tên khóa biến thể từ model nhỏ)
   let productType = null;
-  if (llmResult.productType && typeof llmResult.productType === 'string') {
-    const matchedGenre = validGenres.find(
-      (g) => g.toLowerCase().trim() === llmResult.productType.toLowerCase().trim(),
-    );
+  const rawType = payload.productType || payload.product_type || payload.genre || payload.category;
+  if (rawType && typeof rawType === 'string') {
+    const cleanType = rawType.toLowerCase().trim();
+    const matchedGenre =
+      validGenres.find((g) => g.toLowerCase().trim() === cleanType) ||
+      validGenres.find((g) => cleanType.includes(g.toLowerCase().trim()) || g.toLowerCase().trim().includes(cleanType));
     productType = matchedGenre || null;
   }
 
   let tags = [];
-  if (Array.isArray(llmResult.tags)) {
-    const rawTags = llmResult.tags
+  const rawTagsSource = payload.tags || payload.keywords || payload.tag;
+  const tagList = Array.isArray(rawTagsSource)
+    ? rawTagsSource
+    : typeof rawTagsSource === 'string'
+      ? rawTagsSource.split(',')
+      : [];
+
+  if (tagList.length > 0) {
+    const rawTags = tagList
       .map((t) =>
         String(t || '')
           .replace(/^#+/, '')

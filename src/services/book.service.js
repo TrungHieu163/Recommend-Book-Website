@@ -25,11 +25,8 @@ async function listBooks({ page = 1, limit = 15, sort = '-createDate', productTy
       { productId: { [Op.like]: `%${rawKeyword}%` } },
       { author: { [Op.like]: `%${rawKeyword}%` } },
       { productType: { [Op.like]: `%${rawKeyword}%` } },
+      ...(normalizedKeyword ? [{ searchText: { [Op.like]: `%${normalizedKeyword}%` } }] : []),
     ];
-
-    if (normalizedKeyword && normalizedKeyword !== rawKeyword) {
-      where[Op.or].push({ searchText: { [Op.like]: `%${normalizedKeyword}%` } });
-    }
   }
 
   let sortField = 'createDate';

@@ -3,6 +3,7 @@
 const app = require('./app');
 const env = require('./config/env');
 const { connectWithRetry, sequelize } = require('./config/db');
+const embeddingService = require('./services/ai/embedding.service');
 
 let server;
 
@@ -14,6 +15,7 @@ async function startServer() {
     if (!env.isTest) {
       try {
         await connectWithRetry({ retries: 5, interval: 2000 });
+        await embeddingService.initVectorIndex();
       } catch (dbErr) {
         console.warn(`[Server] Chưa thể kết nối MySQL ngay lúc này: ${dbErr.message}`);
         console.warn('[Server] Máy chủ Express vẫn sẽ khởi động để phục vụ các yêu cầu khác.');
