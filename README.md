@@ -11,7 +11,7 @@
 * **Tìm kiếm thông minh (Hybrid Search AI)**: Kết hợp tìm kiếm từ khóa (`SearchService`), BM25F (mở rộng cụm từ/đồng nghĩa tiếng Việt) và tìm kiếm vector ngữ nghĩa (Embedding) qua thuật toán **Reciprocal Rank Fusion (RRF)**.
 * **Trợ lý đọc sách AI (Chatbot RAG — `Alt+B`)**: Tư vấn, tìm kiếm và gợi ý sách theo ngữ cảnh hội thoại dựa trên kho sách thực tế của BookWeb, gắn link trực tiếp tới trang chi tiết sách và chống gợi ý lặp lại qua nhiều lượt hỏi.
 * **Gợi ý cá nhân hóa**: Khối *"Dành cho bạn"* trên trang chủ và khối *"Sách tương tự"* trên trang chi tiết sách.
-* **Khối "Mua ở đâu"**: Cung cấp liên kết giới thiệu tới các nhà sách uy tín bên ngoài (`rel="noopener noreferrer nofollow"`).
+* **Khối "Mua ở đâu"**: Cung cấp liên kết giới thiệu tới các nhà sách uy tín bên ngoài
 * **Tìm kiếm bằng giọng nói (Voice Search)**: Tích hợp Web Speech API trực tiếp trên trình duyệt.
 * **Xác thực & Phân quyền (RBAC)**: Đăng ký tài khoản (kèm thể loại yêu thích), đăng nhập, quản lý hồ sơ, danh sách yêu thích, đánh giá sách, bảo vệ bằng Session Cookie và CSRF token.
 * **Góp ý & Liên hệ**: Form gửi phản hồi kèm honeypot chống bot và rate limiting.
