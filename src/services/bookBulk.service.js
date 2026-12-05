@@ -12,6 +12,26 @@ const models = require('../models');
 const imageService = require('./image.service');
 const AppError = require('../utils/AppError');
 const SearchService = require('./search');
+const embeddingService = require('./ai/embedding.service');
+const smartSearch = require('./ai/smartSearch.service');
+const env = require('../config/env');
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function syncEmbeddingsBatched(books, batchSize = 5) {
+  if (!Array.isArray(books) || books.length === 0) return;
+  const delayMs = env.isTest ? 0 : 250;
+
+  for (let i = 0; i < books.length; i += batchSize) {
+    const batch = books.slice(i, i + batchSize);
+    await Promise.allSettled(batch.map((book) => embeddingService.syncBookEmbedding(book)));
+    if (delayMs > 0 && i + batchSize < books.length) {
+      await sleep(delayMs);
+    }
+  }
+}
 
 /**
  * Xóa 1 sách theo ID (F05)
@@ -34,8 +54,10 @@ async function deleteBook(id) {
   // Xóa sách (cascade xóa buyLinks, embedding, favorites)
   await book.destroy();
 
-  // Xóa khỏi chỉ mục tìm kiếm
+  // Xóa khỏi chỉ mục tìm kiếm và chỉ mục vector RAM
   await SearchService.removeBook(bookId);
+  embeddingService.removeVectorFromIndex(bookId);
+  smartSearch.invalidateLexicalIndex();
 
   // Xóa file ảnh nếu không còn sách nào tham chiếu
   if (pathImage) {
@@ -83,10 +105,12 @@ async function bulkDelete(ids) {
     where: { id: { [Op.in]: foundIds } },
   });
 
-  // Xóa khỏi chỉ mục tìm kiếm
+  // Xóa khỏi chỉ mục tìm kiếm và chỉ mục vector RAM
   for (const bookId of foundIds) {
     await SearchService.removeBook(bookId);
+    embeddingService.removeVectorFromIndex(bookId);
   }
+  smartSearch.invalidateLexicalIndex();
 
   // Dọn ảnh không còn ai dùng
   for (const img of pathImages) {
@@ -150,9 +174,11 @@ async function copyBook(id) {
       await models.BookBuyLink.bulkCreate(linksData, { transaction: t });
     }
 
-    // Đánh chỉ mục tìm kiếm cho bản sao mới (sau commit)
+    // Đánh chỉ mục tìm kiếm & embedding cho bản sao mới (sau commit)
     t.afterCommit(async () => {
+      smartSearch.invalidateLexicalIndex();
       await SearchService.indexBook(copy);
+      await embeddingService.syncBookEmbedding(copy);
     });
 
     return await models.Book.findByPk(copy.id, {
@@ -231,11 +257,13 @@ async function bulkCopy(ids) {
       newBooks.push(copy);
     }
 
-    // Đánh chỉ mục sau commit
+    // Đánh chỉ mục tìm kiếm & gom batch throttle đồng bộ embedding sau commit
     t.afterCommit(async () => {
+      smartSearch.invalidateLexicalIndex();
       for (const book of newBooks) {
         await SearchService.indexBook(book);
       }
+      await syncEmbeddingsBatched(newBooks, 5);
     });
 
     return { copied: newBooks.length };

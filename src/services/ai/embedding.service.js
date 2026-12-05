@@ -42,14 +42,35 @@ function computeTextHash(text) {
 }
 
 /**
+ * Kiểm tra vector hợp lệ (mảng không rỗng, mọi phần tử đều là số hữu hạn)
+ */
+function isValidVector(vector) {
+  if ((!Array.isArray(vector) && !ArrayBuffer.isView(vector)) || vector.length === 0) {
+    return false;
+  }
+  for (let i = 0; i < vector.length; i++) {
+    if (typeof vector[i] !== 'number' || !Number.isFinite(vector[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Chuẩn hóa vector về độ dài L2 = 1 (khi đó cosine similarity = tích vô hướng dot product)
  */
 function normalizeVector(vector) {
+  if (!isValidVector(vector)) {
+    return new Float32Array(0);
+  }
   let sumSq = 0;
   for (let i = 0; i < vector.length; i++) {
     sumSq += vector[i] * vector[i];
   }
-  const norm = Math.sqrt(sumSq) || 1e-12;
+  const norm = Math.sqrt(sumSq);
+  if (!Number.isFinite(norm) || norm === 0) {
+    return new Float32Array(0);
+  }
   const normalized = new Float32Array(vector.length);
   for (let i = 0; i < vector.length; i++) {
     normalized[i] = vector[i] / norm;
@@ -61,12 +82,14 @@ function normalizeVector(vector) {
  * Tính cosine similarity giữa 2 vector đã chuẩn hóa (tích vô hướng)
  */
 function dotProduct(vecA, vecB) {
+  if (!isValidVector(vecA) || !isValidVector(vecB) || vecA.length !== vecB.length) {
+    return 0;
+  }
   let dot = 0;
-  const len = Math.min(vecA.length, vecB.length);
-  for (let i = 0; i < len; i++) {
+  for (let i = 0; i < vecA.length; i++) {
     dot += vecA[i] * vecB[i];
   }
-  return dot;
+  return Number.isFinite(dot) ? dot : 0;
 }
 
 /**
@@ -80,8 +103,11 @@ async function initVectorIndex() {
 
     vectorIndex.clear();
     for (const record of embeddings) {
-      if (Array.isArray(record.embedding) && record.embedding.length > 0) {
-        vectorIndex.set(record.bookId, normalizeVector(record.embedding));
+      if (isValidVector(record.embedding)) {
+        const normalized = normalizeVector(record.embedding);
+        if (normalized.length > 0) {
+          vectorIndex.set(record.bookId, normalized);
+        }
       }
     }
   } catch (err) {
@@ -104,15 +130,23 @@ async function syncBookEmbedding(book) {
     const existing = await models.BookEmbedding.findByPk(book.id);
     if (existing && existing.textHash === hash && existing.model === currentModel) {
       // Đã có embedding mới nhất, nạp vào map nếu chưa có
-      if (!vectorIndex.has(book.id) && Array.isArray(existing.embedding)) {
-        vectorIndex.set(book.id, normalizeVector(existing.embedding));
+      if (!vectorIndex.has(book.id) && isValidVector(existing.embedding)) {
+        const normalized = normalizeVector(existing.embedding);
+        if (normalized.length > 0) {
+          vectorIndex.set(book.id, normalized);
+        }
       }
       return existing;
     }
 
     // Gọi LLM Client tạo embedding
     const rawVector = await llmClient.embedText(text);
-    if (!rawVector || !Array.isArray(rawVector) || rawVector.length === 0) {
+    if (!isValidVector(rawVector)) {
+      return null;
+    }
+
+    const normalized = normalizeVector(rawVector);
+    if (normalized.length === 0) {
       return null;
     }
 
@@ -125,7 +159,7 @@ async function syncBookEmbedding(book) {
     });
 
     // Cập nhật chỉ mục RAM
-    vectorIndex.set(book.id, normalizeVector(rawVector));
+    vectorIndex.set(book.id, normalized);
     return saved;
   } catch (err) {
     console.warn(`[EmbeddingService] Lỗi tạo embedding cho sách ID ${book.id}:`, err.message);
@@ -147,14 +181,21 @@ function removeVectorFromIndex(bookId) {
  * @returns {Array<{ bookId: number, score: number }>}
  */
 function findSimilarVectors(queryVector, topK = 20) {
-  if (!queryVector || vectorIndex.size === 0) return [];
+  if (!isValidVector(queryVector) || vectorIndex.size === 0) return [];
 
   const normQuery = normalizeVector(queryVector);
+  if (normQuery.length === 0) return [];
+
   const scored = [];
 
   for (const [bookId, targetVec] of vectorIndex.entries()) {
+    if (!targetVec || targetVec.length !== normQuery.length) {
+      continue;
+    }
     const score = dotProduct(normQuery, targetVec);
-    scored.push({ bookId, score });
+    if (Number.isFinite(score)) {
+      scored.push({ bookId, score });
+    }
   }
 
   // Sắp xếp điểm tương đồng giảm dần

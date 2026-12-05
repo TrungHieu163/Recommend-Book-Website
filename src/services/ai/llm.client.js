@@ -49,32 +49,90 @@ function getActiveProvider() {
   }
 }
 
-/**
- * Thực thi một tác vụ AI kèm cơ chế retry 1 lần cho lỗi tạm thời
- */
-async function executeWithRetry(operationName, fn) {
-  try {
-    return await fn();
-  } catch (firstError) {
-    // Nếu là lỗi nghiệp vụ (như hết quota 429 hoặc thiếu key) thì ném luôn
-    if (firstError instanceof AppError && firstError.statusCode === 503 && firstError.details?.raw?.includes('429')) {
-      throw firstError;
-    }
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
-    // Thử lại lần thứ hai cho lỗi mạng tạm thời
+function isRateLimitError(err) {
+  if (!err) return false;
+  return (
+    err.details?.status === 429 ||
+    err.status === 429 ||
+    err.statusCode === 429 ||
+    String(err.message || '').includes('429') ||
+    String(err.details?.raw || '').includes('429')
+  );
+}
+
+function isRetryableError(err) {
+  if (!err) return false;
+  if (isRateLimitError(err)) return true;
+  if (err.details?.timeout || err.details?.network) return true;
+  if (err.details?.status >= 500 || err.details?.status === 408) return true;
+  return !(err instanceof AppError);
+}
+
+function getFallbackProvider(primaryProvider) {
+  if (customProvider || primaryProvider === noneProvider) {
+    return null;
+  }
+
+  const fallbackName = String(env.ai.fallbackProvider || '').trim().toLowerCase();
+  if (fallbackName === 'none' || fallbackName === 'disabled') {
+    return null;
+  }
+  if (fallbackName === 'ollama' && primaryProvider !== ollamaProvider) {
+    return ollamaProvider;
+  }
+  if (fallbackName === 'gemini' && primaryProvider !== geminiProvider) {
+    return geminiProvider;
+  }
+  if (!fallbackName && primaryProvider === geminiProvider) {
+    return ollamaProvider;
+  }
+
+  return null;
+}
+
+/**
+ * Thực thi một tác vụ AI kèm exponential backoff khi 429/lỗi mạng và fallback sang Ollama
+ */
+async function executeWithRetry(operationName, fn, fallbackFn = null) {
+  const maxRetries = 2;
+  const baseDelayMs = env.isTest ? 10 : 400;
+  let lastError = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await fn();
-    } catch (secondError) {
-      if (secondError instanceof AppError) {
-        throw secondError;
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxRetries && isRetryableError(err)) {
+        const delayMs = baseDelayMs * Math.pow(2, attempt);
+        await sleep(delayMs);
+        continue;
       }
-      throw new AppError(
-        'AI_UNAVAILABLE',
-        `Dịch vụ AI tạm thời không khả dụng (${operationName}): ${secondError.message}`,
-        503,
-      );
+      break;
     }
   }
+
+  if (typeof fallbackFn === 'function') {
+    try {
+      return await fallbackFn();
+    } catch (_fallbackErr) {
+      // Giữ lại lỗi gốc từ provider chính nếu fallback cũng thất bại
+    }
+  }
+
+  if (lastError instanceof AppError) {
+    throw lastError;
+  }
+
+  throw new AppError(
+    'AI_UNAVAILABLE',
+    `Dịch vụ AI tạm thời không khả dụng (${operationName}): ${lastError?.message || 'Lỗi không xác định'}`,
+    503,
+  );
 }
 
 /**
@@ -86,7 +144,11 @@ async function generateText(options = {}) {
     throw new AppError('AI_UNAVAILABLE', 'Provider không hỗ trợ phương thức generateText', 503);
   }
 
-  return executeWithRetry('generateText', () => provider.generateText(options));
+  const fallback = getFallbackProvider(provider);
+  const fallbackFn =
+    fallback && typeof fallback.generateText === 'function' ? () => fallback.generateText(options) : null;
+
+  return executeWithRetry('generateText', () => provider.generateText(options), fallbackFn);
 }
 
 /**
@@ -98,7 +160,11 @@ async function generateJson(options = {}) {
     throw new AppError('AI_UNAVAILABLE', 'Provider không hỗ trợ phương thức generateJson', 503);
   }
 
-  return executeWithRetry('generateJson', () => provider.generateJson(options));
+  const fallback = getFallbackProvider(provider);
+  const fallbackFn =
+    fallback && typeof fallback.generateJson === 'function' ? () => fallback.generateJson(options) : null;
+
+  return executeWithRetry('generateJson', () => provider.generateJson(options), fallbackFn);
 }
 
 /**
@@ -113,7 +179,10 @@ async function embedText(textOrArray) {
     if (typeof provider.embedText !== 'function') {
       throw new AppError('AI_UNAVAILABLE', 'Provider không hỗ trợ phương thức embedText', 503);
     }
-    return executeWithRetry('embedText (batch)', () => provider.embedText(textOrArray));
+    const fallback = getFallbackProvider(provider);
+    const fallbackFn =
+      fallback && typeof fallback.embedText === 'function' ? () => fallback.embedText(textOrArray) : null;
+    return executeWithRetry('embedText (batch)', () => provider.embedText(textOrArray), fallbackFn);
   }
 
   // Nếu là chuỗi đơn, kiểm tra cache trước
@@ -131,7 +200,10 @@ async function embedText(textOrArray) {
     throw new AppError('AI_UNAVAILABLE', 'Provider không hỗ trợ phương thức embedText', 503);
   }
 
-  const vector = await executeWithRetry('embedText', () => provider.embedText(query));
+  const fallback = getFallbackProvider(provider);
+  const fallbackFn = fallback && typeof fallback.embedText === 'function' ? () => fallback.embedText(query) : null;
+
+  const vector = await executeWithRetry('embedText', () => provider.embedText(query), fallbackFn);
 
   // Lưu vào cache
   if (Array.isArray(vector) && vector.length > 0) {

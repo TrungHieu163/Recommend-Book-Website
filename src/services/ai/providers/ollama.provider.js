@@ -21,6 +21,34 @@ function normalizeVector(vector) {
   return vector.map((val) => val / norm);
 }
 
+function parseJsonSafe(rawText, defaultValue = {}) {
+  if (typeof rawText !== 'string' || !rawText.trim()) {
+    return defaultValue;
+  }
+
+  let text = rawText.trim();
+  const fencedMatch = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
+  if (fencedMatch && fencedMatch[1]) {
+    text = fencedMatch[1].trim();
+  }
+
+  try {
+    const parsed = JSON.parse(text);
+    return parsed && typeof parsed === 'object' ? parsed : defaultValue;
+  } catch (_e) {
+    const jsonBlockMatch = text.match(/\{[\s\S]*\}/);
+    if (jsonBlockMatch) {
+      try {
+        const parsed = JSON.parse(jsonBlockMatch[0]);
+        return parsed && typeof parsed === 'object' ? parsed : defaultValue;
+      } catch (_innerErr) {
+        return defaultValue;
+      }
+    }
+    return defaultValue;
+  }
+}
+
 class OllamaProvider {
   constructor() {
     this.baseUrl = process.env.OLLAMA_HOST || 'http://localhost:11434';
@@ -49,6 +77,7 @@ class OllamaProvider {
           'AI_UNAVAILABLE',
           `Lỗi dịch vụ Ollama (HTTP ${response.status}): ${errText}`,
           503,
+          { status: response.status, raw: errText },
         );
       }
 
@@ -57,7 +86,10 @@ class OllamaProvider {
       clearTimeout(timeoutId);
 
       if (err.name === 'AbortError') {
-        throw new AppError('AI_UNAVAILABLE', `Ollama xử lý quá thời gian chờ (${env.ai.timeoutMs}ms)`, 503);
+        throw new AppError('AI_UNAVAILABLE', `Ollama xử lý quá thời gian chờ (${env.ai.timeoutMs}ms)`, 503, {
+          status: 408,
+          timeout: true,
+        });
       }
 
       if (err instanceof AppError) {
@@ -68,6 +100,7 @@ class OllamaProvider {
         'AI_UNAVAILABLE',
         `Không thể kết nối tới máy chủ Ollama tại ${this.baseUrl}: ${err.message}`,
         503,
+        { network: true },
       );
     }
   }
@@ -99,7 +132,7 @@ class OllamaProvider {
     return res.message?.content || '';
   }
 
-  async generateJson({ system, messages = [], schemaHint = '' } = {}) {
+  async generateJson({ system, messages = [], schemaHint = '', maxTokens = 800 } = {}) {
     const chatMessages = [];
     let systemPrompt = system || '';
     if (schemaHint) {
@@ -124,16 +157,13 @@ class OllamaProvider {
       format: 'json',
       options: {
         temperature: 0.1,
+        num_predict: maxTokens,
       },
       stream: false,
     });
 
     const text = res.message?.content || '{}';
-    try {
-      return JSON.parse(text);
-    } catch (_e) {
-      throw new AppError('AI_UNAVAILABLE', 'Ollama không trả về đúng định dạng JSON', 503);
-    }
+    return parseJsonSafe(text, {});
   }
 
   async embedText(textOrArray) {

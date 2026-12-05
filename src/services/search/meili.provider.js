@@ -9,6 +9,22 @@ const env = require('../../config/env');
 const models = require('../../models');
 
 const INDEX_NAME = 'books';
+const MEILI_TIMEOUT_MS = parseInt(process.env.MEILI_TIMEOUT_MS || '5000', 10);
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = MEILI_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (err) {
+    if (err.name === 'AbortError') {
+      throw new Error(`Meilisearch quá thời gian chờ (${timeoutMs}ms)`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 function getMeiliHeaders() {
   const headers = { 'Content-Type': 'application/json' };
@@ -23,7 +39,7 @@ function getMeiliHeaders() {
  */
 async function configureSettings() {
   try {
-    const res = await fetch(`${env.search.meiliHost}/indexes/${INDEX_NAME}/settings`, {
+    const res = await fetchWithTimeout(`${env.search.meiliHost}/indexes/${INDEX_NAME}/settings`, {
       method: 'PATCH',
       headers: getMeiliHeaders(),
       body: JSON.stringify({
@@ -90,7 +106,7 @@ async function search({ q = '', productType, page = 1, limit = 15 } = {}) {
     payload.filter = filter;
   }
 
-  const res = await fetch(`${env.search.meiliHost}/indexes/${INDEX_NAME}/search`, {
+  const res = await fetchWithTimeout(`${env.search.meiliHost}/indexes/${INDEX_NAME}/search`, {
     method: 'POST',
     headers: getMeiliHeaders(),
     body: JSON.stringify(payload),
@@ -120,7 +136,7 @@ async function search({ q = '', productType, page = 1, limit = 15 } = {}) {
  */
 async function indexBook(book) {
   const doc = bookToDoc(book);
-  const res = await fetch(`${env.search.meiliHost}/indexes/${INDEX_NAME}/documents`, {
+  const res = await fetchWithTimeout(`${env.search.meiliHost}/indexes/${INDEX_NAME}/documents`, {
     method: 'POST',
     headers: getMeiliHeaders(),
     body: JSON.stringify([doc]),
@@ -135,7 +151,7 @@ async function indexBook(book) {
  * Xóa 1 sách khỏi Meilisearch
  */
 async function removeBook(id) {
-  const res = await fetch(`${env.search.meiliHost}/indexes/${INDEX_NAME}/documents/${id}`, {
+  const res = await fetchWithTimeout(`${env.search.meiliHost}/indexes/${INDEX_NAME}/documents/${id}`, {
     method: 'DELETE',
     headers: getMeiliHeaders(),
   });
@@ -158,11 +174,15 @@ async function reindexAll() {
   const docs = books.map(bookToDoc);
   if (docs.length === 0) return 0;
 
-  const res = await fetch(`${env.search.meiliHost}/indexes/${INDEX_NAME}/documents`, {
-    method: 'POST',
-    headers: getMeiliHeaders(),
-    body: JSON.stringify(docs),
-  });
+  const res = await fetchWithTimeout(
+    `${env.search.meiliHost}/indexes/${INDEX_NAME}/documents`,
+    {
+      method: 'POST',
+      headers: getMeiliHeaders(),
+      body: JSON.stringify(docs),
+    },
+    Math.max(MEILI_TIMEOUT_MS, 15000),
+  );
 
   if (!res.ok) {
     throw new Error(`Lỗi nạp danh sách vào Meilisearch: ${await res.text()}`);

@@ -15,24 +15,38 @@ const env = require('../../config/env');
 // Luôn có provider DB sẵn sàng
 const dbProvider = require('./db.provider');
 
-// Provider hiện tại (sẽ nâng cấp Meilisearch ở Phase 6)
+// Provider hiện tại (có circuit-breaker tự khôi phục Meilisearch sau cooldown)
 let activeProvider = dbProvider;
 let meiliProvider = null;
+let meiliDisabledUntil = 0;
+const MEILI_COOLDOWN_MS = parseInt(process.env.MEILI_COOLDOWN_MS || '30000', 10);
 
 /**
- * Khởi tạo Meilisearch provider nếu được cấu hình
- * Gọi lazy để không chặn khởi động khi Meilisearch chưa sẵn sàng
+ * Khởi tạo hoặc tự khôi phục Meilisearch provider sau thời gian cooldown
  */
 function initMeiliIfNeeded() {
-  if (env.search.provider === 'meili' && !meiliProvider) {
+  if (env.search.provider !== 'meili') {
+    activeProvider = dbProvider;
+    return;
+  }
+
+  if (Date.now() < meiliDisabledUntil) {
+    activeProvider = dbProvider;
+    return;
+  }
+
+  if (!meiliProvider) {
     try {
       meiliProvider = require('./meili.provider');
-      activeProvider = meiliProvider;
     } catch (err) {
       console.warn('[SearchService] Không thể nạp meili.provider, dùng DB fallback:', err.message);
+      meiliDisabledUntil = Date.now() + MEILI_COOLDOWN_MS;
       activeProvider = dbProvider;
+      return;
     }
   }
+
+  activeProvider = meiliProvider;
 }
 
 /**
@@ -49,9 +63,10 @@ async function search(params = {}) {
   try {
     return await activeProvider.search(params);
   } catch (err) {
-    // Nếu Meilisearch lỗi, tự rơi về DB
+    // Nếu Meilisearch lỗi, tạm chuyển sang DB trong thời gian cooldown rồi tự thử lại
     if (activeProvider !== dbProvider) {
       console.warn('[SearchService] Meilisearch lỗi, chuyển sang DB fallback:', err.message);
+      meiliDisabledUntil = Date.now() + MEILI_COOLDOWN_MS;
       activeProvider = dbProvider;
       return await dbProvider.search(params);
     }
