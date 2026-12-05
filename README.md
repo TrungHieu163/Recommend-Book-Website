@@ -107,7 +107,7 @@ npm start
 
 | Vai trò | Email | Mật khẩu mặc định | Ghi chú |
 |---|---|---|---|
-| **Quản trị viên (Admin)** | `admin@bookstore.vn` | `Admin@123456` | Toàn quyền truy cập khu vực `/admin/*` |
+| **Quản trị viên (Admin)** | `admin@example.com` | `Admin@123456` | Toàn quyền truy cập khu vực `/admin/*` |
 | **Người dùng (User)** | Tự đăng ký tại `/register` | Tùy chọn $\ge 6$ ký tự | Trải nghiệm khám phá và liên hệ |
 
 ---
