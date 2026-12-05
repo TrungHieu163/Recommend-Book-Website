@@ -5,6 +5,10 @@ const seedDatabase = require('../scripts/seed');
 
 describe('Seed Script Execution (Phase 4 Task của [A])', () => {
   beforeAll(async () => {
+    const dbName = models.sequelize.config.database || '';
+    if (!dbName.endsWith('_test')) {
+      throw new Error(`An toàn dữ liệu: Không được phép chạy sync({ force: true }) trên database "${dbName}".`);
+    }
     await models.sequelize.sync({ force: true });
   });
 
@@ -14,8 +18,8 @@ describe('Seed Script Execution (Phase 4 Task của [A])', () => {
 
   it('chạy hàm seedDatabase thành công không ném ngoại lệ', async () => {
     // Spy console để không làm bẩn output test
-    const infoSpy = jest.spyOn(console, 'info').mockImplementation(() => {});
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const infoSpy = jest.spyOn(console, 'info').mockImplementation(() => { });
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => { });
 
     // Tránh để sequelize.close() đóng hẳn connection trong test
     const closeSpy = jest.spyOn(models.sequelize, 'close').mockResolvedValue();

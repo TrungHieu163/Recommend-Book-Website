@@ -12,11 +12,14 @@ const env = {
   isTest: (process.env.NODE_ENV || 'development') === 'test',
   PORT: parseInt(process.env.PORT || '3000', 10),
 
-  // Database MySQL
+  // Database MySQL (khi chạy test tự động tách sang DB *_test để không bao giờ ghi đè dữ liệu thật)
   db: {
     host: process.env.DB_HOST || '127.0.0.1',
     port: parseInt(process.env.DB_PORT || '3307', 10),
-    database: process.env.DB_NAME || 'book_ai_store',
+    database:
+      (process.env.NODE_ENV || 'development') === 'test'
+        ? process.env.DB_TEST_NAME || 'book_ai_store_test'
+        : process.env.DB_NAME || 'book_ai_store',
     username: process.env.DB_USER || 'book_app',
     password: process.env.DB_PASSWORD || '',
     rootPassword: process.env.MYSQL_ROOT_PASSWORD || '',

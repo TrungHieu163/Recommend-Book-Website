@@ -5,6 +5,19 @@ const models = require('../models');
 const normalizeText = require('../utils/normalizeText');
 const imageService = require('./image.service');
 const AppError = require('../utils/AppError');
+const SearchService = require('./search');
+const embeddingService = require('./ai/embedding.service');
+const smartSearch = require('./ai/smartSearch.service');
+
+function syncBookIndexesAsync(book) {
+  smartSearch.invalidateLexicalIndex();
+  Promise.resolve()
+    .then(() => SearchService.indexBook(book))
+    .catch(() => {});
+  Promise.resolve()
+    .then(() => embeddingService.syncBookEmbedding(book))
+    .catch(() => {});
+}
 
 /**
  * Danh sách sách có phân trang và sắp xếp (F01)
@@ -154,6 +167,10 @@ async function createBook(data, file) {
       await models.BookBuyLink.bulkCreate(linksData, { transaction: t });
     }
 
+    t.afterCommit(() => {
+      syncBookIndexesAsync(book);
+    });
+
     return await models.Book.findByPk(book.id, {
       include: [{ model: models.BookBuyLink, as: 'buyLinks' }],
       transaction: t,
@@ -226,13 +243,17 @@ async function updateBook(id, data, file) {
       }
     }
 
-    // Nếu ảnh cũ đã thay đổi thì xóa ảnh cũ trên đĩa nếu không còn sách nào khác dùng
-    if (oldPathImage && oldPathImage !== newPathImage) {
-      // Sau khi transaction commit sẽ dọn dẹp file cũ
-      t.afterCommit(async () => {
+    // Đồng bộ chỉ mục tìm kiếm, embedding nền & dọn ảnh cũ (sau khi commit)
+    t.afterCommit(async () => {
+      syncBookIndexesAsync(book);
+      if (oldPathImage && oldPathImage !== newPathImage) {
         await imageService.deleteImageIfUnused(oldPathImage);
-      });
-    }
+      }
+    });
+
+    t.afterCommit(() => {
+      syncBookIndexesAsync(book);
+    });
 
     return await models.Book.findByPk(book.id, {
       include: [{ model: models.BookBuyLink, as: 'buyLinks' }],

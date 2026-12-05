@@ -18,6 +18,27 @@ const { createBookSchema } = require('../validators/book.schema');
 const zipBundleService = require('./zipBundle.service');
 const imageService = require('./image.service');
 const SearchService = require('./search');
+const embeddingService = require('./ai/embedding.service');
+const smartSearch = require('./ai/smartSearch.service');
+const env = require('../config/env');
+
+function syncImportedEmbeddingsInBackground(books, batchSize = 5) {
+  if (!Array.isArray(books) || books.length === 0) return;
+  if (env.ai.provider === 'none') return;
+
+  const delayMs = env.isTest ? 0 : 250;
+  (async () => {
+    for (let i = 0; i < books.length; i += batchSize) {
+      const batch = books.slice(i, i + batchSize);
+      await Promise.allSettled(batch.map((book) => embeddingService.syncBookEmbedding(book)));
+      if (delayMs > 0 && i + batchSize < books.length) {
+        await new Promise((r) => setTimeout(r, delayMs));
+      }
+    }
+  })().catch((err) => {
+    console.warn('[ImportExport] Lỗi đồng bộ embedding nền sau import:', err.message);
+  });
+}
 const AppError = require('../utils/AppError');
 
 // Các trường xuất/nhập theo thứ tự
@@ -470,6 +491,7 @@ async function importRows(rows, { mode = 'skip', imagesMap = {} } = {}) {
     errors: [],
     warnings: [],
   };
+  const booksToEmbed = [];
 
   for (let i = 0; i < rows.length; i++) {
     const rowIndex = i + 1; // Dòng 1 = tiêu đề (nếu xlsx), nên bắt đầu từ 1
@@ -542,6 +564,7 @@ async function importRows(rows, { mode = 'skip', imagesMap = {} } = {}) {
             result.updated++;
             t.afterCommit(async () => {
               await SearchService.indexBook(existing);
+              booksToEmbed.push(existing);
             });
           } else {
             result.skipped++;
@@ -582,6 +605,7 @@ async function importRows(rows, { mode = 'skip', imagesMap = {} } = {}) {
           result.inserted++;
           t.afterCommit(async () => {
             await SearchService.indexBook(book);
+            booksToEmbed.push(book);
           });
         }
       });
@@ -592,6 +616,11 @@ async function importRows(rows, { mode = 'skip', imagesMap = {} } = {}) {
         message: err.message || 'Lỗi không xác định khi import dòng',
       });
     }
+  }
+
+  if (booksToEmbed.length > 0) {
+    smartSearch.invalidateLexicalIndex();
+    syncImportedEmbeddingsInBackground(booksToEmbed, 5);
   }
 
   return result;

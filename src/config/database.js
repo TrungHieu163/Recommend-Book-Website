@@ -29,7 +29,7 @@ module.exports = {
   },
   test: {
     ...baseConfig,
-    database: process.env.DB_NAME_TEST || `${env.db.database}_test`,
+    database: process.env.DB_NAME_TEST || env.db.database,
     logging: false,
   },
   production: {

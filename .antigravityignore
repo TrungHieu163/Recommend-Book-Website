@@ -1,0 +1,6 @@
+node_modules/
+public/uploads/
+.git/
+*.log
+*.zip
+*.xlsx

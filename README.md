@@ -1,26 +1,27 @@
 # BookWeb AI — Hệ thống Giới thiệu, Quản lý & Gợi ý Sách Thông minh
 
-> Đồ án môn học Phát triển ứng dụng Web / Ngôn ngữ kịch bản. Hệ thống quản trị sách toàn diện kết hợp công nghệ Trí tuệ Nhân tạo (AI) hỗ trợ tìm kiếm ngữ nghĩa, đề xuất thông minh và trợ lý biên tập.
+> Hệ thống quản trị và khám phá sách tích hợp Trí tuệ Nhân tạo (AI): tìm kiếm lai ngữ nghĩa (Hybrid Search), trợ lý đọc sách AI (Chatbot RAG), gợi ý cá nhân hóa và nhập/xuất dữ liệu đa định dạng (bao gồm gói ZIP kèm ảnh bìa).
 
 ---
 
 ## 1. Giới thiệu & Tính năng nổi bật
 
 ### Phân hệ Người dùng (Storefront)
-* **Khám phá sách**: Lưới sách trực quan, phân trang, lọc theo danh mục thể loại, sắp xếp linh hoạt theo ngày tạo, tên và năm phát hành.
-* **Tìm kiếm thông minh (Hybrid Search AI)**: Kết hợp tìm kiếm từ khóa (Full-Text) và tìm kiếm vector ngữ nghĩa (Semantic Embedding) qua thuật toán **Reciprocal Rank Fusion (RRF)**.
+* **Khám phá sách**: Lưới sách trực quan, phân trang, lọc theo 10 danh mục thể loại (*Công nghệ, Khoa học, Kinh tế, Kỹ năng sống, Lịch sử, Ngoại ngữ, Tâm lý, Thiếu nhi, Truyện tranh, Văn học*), sắp xếp theo mới nhất, tên sách và năm xuất bản.
+* **Tìm kiếm thông minh (Hybrid Search AI)**: Kết hợp tìm kiếm từ khóa (`SearchService`), BM25F (mở rộng cụm từ/đồng nghĩa tiếng Việt) và tìm kiếm vector ngữ nghĩa (Embedding) qua thuật toán **Reciprocal Rank Fusion (RRF)**.
+* **Trợ lý đọc sách AI (Chatbot RAG — `Alt+B`)**: Tư vấn, tìm kiếm và gợi ý sách theo ngữ cảnh hội thoại dựa trên kho sách thực tế của BookWeb, gắn link trực tiếp tới trang chi tiết sách và chống gợi ý lặp lại qua nhiều lượt hỏi.
 * **Gợi ý cá nhân hóa**: Khối *"Dành cho bạn"* trên trang chủ và khối *"Sách tương tự"* trên trang chi tiết sách.
-* **Khối "Mua ở đâu"**: Cung cấp liên kết giới thiệu tới các nhà sách uy tín bên ngoài với chính sách bảo mật an toàn (`rel="noopener noreferrer nofollow"`).
-* **Tìm kiếm bằng giọng nói (Voice Search)**: Tích hợp Web Speech API cho phép người dùng đọc truy vấn tìm kiếm trực tiếp trên trình duyệt.
-* **Xác thực & Phân quyền (RBAC)**: Đăng ký tài khoản (kèm lựa chọn thể loại yêu thích), đăng nhập, quản lý phiên làm việc qua Session Cookie an toàn và bảo vệ chống tấn công CSRF.
-* **Góp ý & Liên hệ**: Form gửi phản hồi kèm honeypot chống bot tự động và rate limiting.
+* **Khối "Mua ở đâu"**: Cung cấp liên kết giới thiệu tới các nhà sách uy tín bên ngoài (`rel="noopener noreferrer nofollow"`).
+* **Tìm kiếm bằng giọng nói (Voice Search)**: Tích hợp Web Speech API trực tiếp trên trình duyệt.
+* **Xác thực & Phân quyền (RBAC)**: Đăng ký tài khoản (kèm thể loại yêu thích), đăng nhập, quản lý hồ sơ, danh sách yêu thích, đánh giá sách, bảo vệ bằng Session Cookie và CSRF token.
+* **Góp ý & Liên hệ**: Form gửi phản hồi kèm honeypot chống bot và rate limiting.
 
-### Phân hệ Quản trị (Admin Dashboard)
-* **CRUD Sách toàn diện**: Thêm mới, chỉnh sửa, xóa bản ghi, xem chi tiết và cập nhật ảnh bìa.
+### Phân hệ Quản trị (Admin Dashboard & Quản lý Sách)
+* **CRUD Sách toàn diện**: Thêm mới, chỉnh sửa, xóa bản ghi, xem chi tiết và tải ảnh bìa.
 * **Thao tác hàng loạt**: Chọn nhiều qua checkbox, xóa hàng loạt (`bulk-delete`), sao chép 1 hoặc nhiều cuốn sách (`copy`/`bulk-copy`).
-* **Nhập / Xuất dữ liệu đa định dạng (F09)**: Hỗ trợ 4 định dạng **Excel (XLSX), JSON, XML và gói ZIP kèm ảnh bìa**, kiểm tra hợp lệ từng dòng và xuất báo cáo lỗi chi tiết.
-* **Trợ lý AI biên tập (AI-6)**: Nút *"✨ AI gợi ý thể loại & tags"* phân tích tên sách và mô tả để tự động đề xuất thể loại chuẩn và danh sách từ khóa phù hợp.
-* **Quản trị phản hồi liên hệ**: Xem và quản lý các ý kiến đóng góp từ người dùng.
+* **Nhập / Xuất dữ liệu đa định dạng**: Hỗ trợ 4 định dạng **Excel (XLSX), JSON, XML và gói ZIP kèm ảnh bìa**, kiểm tra hợp lệ từng dòng và xuất báo cáo lỗi chi tiết.
+* **Trợ lý AI biên tập**: Gợi ý thể loại và từ khóa (`tags`) tự động dựa trên tên sách và mô tả.
+* **Quản trị người dùng & phản hồi liên hệ**: Quản lý tài khoản và xử lý góp ý từ người dùng tại `/admin/*`.
 
 ---
 
@@ -29,19 +30,20 @@
 * **Node.js**: Phiên bản 24.x trở lên
 * **Cơ sở dữ liệu**: MySQL 8.4 LTS
 * **Docker & Docker Compose**: Nếu triển khai bằng container
-* **Google Gemini API Key**: (Tùy chọn) Để trải nghiệm tính năng gọi LLM thật từ Google AI Studio
+* **Dịch vụ AI (Tùy chọn)**:
+  * **Google Gemini API Key** (`AI_PROVIDER=gemini`) — cấu hình qua `AI_API_KEY`
+  * **Ollama Local** (`AI_PROVIDER=ollama`) — chạy model cục bộ qua `OLLAMA_HOST` (mặc định `http://127.0.0.1:11434`)
+  * Hoặc tắt AI (`AI_PROVIDER=none`) để dùng thuần tìm kiếm từ khóa/BM25F.
 
 ---
 
 ## 3. Cài đặt & Khởi chạy
 
-### Cách 1: Chạy toàn bộ bằng Docker (Khuyến nghị — Nhanh & Độc lập)
-
-Chỉ với 3 lệnh từ môi trường sạch:
+### Cách 1: Chạy toàn bộ bằng Docker (Khuyến nghị)
 
 ```bash
 # 1. Clone repository
-git clone <https://github.com/TrungHieu163/Recommend-Book-Website.git>
+git clone https://github.com/TrungHieu163/Recommend-Book-Website.git
 cd BookWeb
 
 # 2. Tạo file cấu hình môi trường từ mẫu
@@ -68,28 +70,53 @@ npm install
 ```
 
 #### Bước 3: Cấu hình file `.env`
-Tạo file `.env` từ `.env.example`:
+Tạo file `.env` từ `.env.example` và điền thông tin phù hợp:
 ```env
 PORT=3000
 NODE_ENV=development
+
+# Database (MySQL)
 DB_HOST=127.0.0.1
 DB_PORT=3307
 DB_NAME=book_ai_store
 DB_USER=book_app
 DB_PASSWORD=booksecret
+
+# Search
+SEARCH_PROVIDER=db
+
+# AI (gemini | ollama | none)
+AI_PROVIDER=gemini
+AI_FALLBACK_PROVIDER=
+AI_API_KEY=your_api_key_here
+AI_MODEL=
+AI_EMBED_MODEL=
+AI_EMBED_DIMENSIONS=768
+OLLAMA_HOST=http://127.0.0.1:11434
+AI_TIMEOUT_MS=20000
+
+# Upload & Import
+UPLOAD_DIR=public/uploads/books
+MAX_IMAGE_MB=2
+MAX_IMPORT_ZIP_MB=50
+
+# Auth
 SESSION_SECRET=super_secret_session_key_12345
-ADMIN_EMAIL=admin@bookstore.vn
+ADMIN_EMAIL=admin@example.com
 ADMIN_PASSWORD=Admin@123456
-GEMINI_API_KEY=your_gemini_api_key_here
+AUTO_SEED=false
 ```
 
-#### Bước 4: Chạy Migration và Seed dữ liệu
+#### Bước 4: Chạy Migration, Seed dữ liệu & Tạo Embedding AI
 ```powershell
 # Chạy migration tạo bảng
 npm run db:migrate
 
 # Nạp dữ liệu sách mẫu và tài khoản admin
 npm run seed
+
+# (Tùy chọn) Tạo vector embedding phục vụ tìm kiếm ngữ nghĩa & gợi ý sách tương tự
+npm run embed
 ```
 
 #### Bước 5: Chạy ứng dụng
@@ -103,25 +130,51 @@ npm start
 
 ---
 
-## 4. Tài khoản đăng nhập mẫu
+## 4. Nhập / Xuất dữ liệu Sách bằng file ZIP (`books.zip`)
 
-| Vai trò | Email | Mật khẩu mặc định | Ghi chú |
-|---|---|---|---|
-| **Quản trị viên (Admin)** | `admin@bookstore.vn` | `Admin@123456` | Toàn quyền truy cập khu vực `/admin/*` |
-| **Người dùng (User)** | Tự đăng ký tại `/register` | Tùy chọn $\ge 6$ ký tự | Trải nghiệm khám phá và liên hệ |
+Hệ thống hỗ trợ nhập hàng loạt sách kèm ảnh bìa bằng gói `.zip` (có sẵn file mẫu **`books.zip`** ở thư mục gốc của dự án để bạn import trực tiếp).
+
+### Cách thực hiện
+1. Đăng nhập bằng tài khoản **Quản trị viên (Admin)** và vào trang quản lý sách (`/books`).
+2. Chọn chức năng **Nhập dữ liệu (Import)** → chọn file `books.zip` (hoặc file `.xlsx`, `.json`, `.xml`) rồi tải lên qua endpoint `POST /api/books/import`.
+3. Bạn cũng có thể tải gói mẫu trực tiếp từ giao diện hoặc qua `GET /api/books/import/template?format=zip`, và xuất toàn bộ kho sách kèm ảnh qua `GET /api/books/export?format=zip`.
+
+### Cấu trúc chuẩn của gói ZIP
+```text
+books.zip
+├── books.json          # Hoặc books.xlsx / books.xml ở thư mục gốc
+└── images/             # Thư mục chứa ảnh bìa tham chiếu trong file dữ liệu
+    ├── cover-01.jpg
+    └── cover-02.png
+```
+
+### Quy tắc & Giới hạn an toàn khi Import ZIP
+* File dữ liệu (`books.json`, `books.xlsx` hoặc `books.xml`) phải đặt ở **thư mục gốc** của file ZIP.
+* Ảnh bìa đặt trong thư mục `images/` và được kiểm tra **Magic Bytes** thực tế trước khi lưu vào `public/uploads/books/`.
+* Kích thước file ZIP tối đa: **`MAX_IMPORT_ZIP_MB`** (mặc định `50MB`).
+* Kích thước mỗi ảnh tối đa: **`MAX_IMAGE_MB`** (mặc định `2MB`).
+* Giới hạn tối đa **`1000` tệp** và tổng dung lượng giải nén **`200MB`** để chống tấn công Zip Slip và Zip Bomb.
+* Sau khi import dữ liệu mới, chạy `npm run embed` (nếu dùng AI Embedding) để cập nhật vector tìm kiếm cho các cuốn sách vừa thêm.
 
 ---
 
-## 5. Sao lưu & Khôi phục Cơ sở dữ liệu (MySQL Dump)
+## 5. Tài khoản đăng nhập mẫu
+
+| Vai trò | Email | Mật khẩu mặc định | Ghi chú |
+|---|---|---|---|
+| **Quản trị viên (Admin)** | `admin@example.com` (hoặc theo `ADMIN_EMAIL` trong `.env`) | `Admin@123456` (hoặc theo `ADMIN_PASSWORD`) | Toàn quyền truy cập `/admin/*` và `/books` |
+| **Người dùng (User)** | Tự đăng ký tại `/register` | Tùy chọn $\ge 6$ ký tự | Khám phá, lưu yêu thích, đánh giá và liên hệ |
+
+---
+
+## 6. Sao lưu & Khôi phục Cơ sở dữ liệu (MySQL Dump)
 
 ### 1. Sao lưu (Backup)
-Sao lưu toàn bộ cơ sở dữ liệu tiếng Việt chuẩn `utf8mb4`:
 ```bash
 docker compose exec db sh -c 'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$MYSQL_DATABASE"' > backup.sql
 ```
 
 ### 2. Khôi phục (Restore)
-Khôi phục dữ liệu từ file sao lưu:
 ```bash
 docker compose exec -T db sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --default-character-set=utf8mb4 "$MYSQL_DATABASE"' < backup.sql
 ```
@@ -130,27 +183,25 @@ docker compose exec -T db sh -c 'exec mysql -uroot -p"$MYSQL_ROOT_PASSWORD" --de
 
 ---
 
-## 6. Kiểm thử & Đảm bảo chất lượng (Test & Lint)
-
-Dự án áp dụng quy trình kiểm thử tự động toàn diện qua Jest và kiểm tra chuẩn mã nguồn qua ESLint Flat Config:
+## 7. Kiểm thử & Đảm bảo chất lượng (Test & Lint)
 
 ```powershell
-# Chạy toàn bộ 21 test suites tự động
+# Chạy toàn bộ bộ kiểm thử tự động (Jest)
 npm test
 
-# Kiểm tra cú pháp và quy chuẩn mã nguồn (ESLint)
+# Kiểm tra cú pháp và quy chuẩn mã nguồn (ESLint Flat Config)
 npm run lint
 ```
 
 ---
 
-## 7. Rà soát & Đảm bảo Bảo mật
+## 8. Rà soát & Đảm bảo Bảo mật
 
 * **Chống SQL Injection**: 100% truy vấn cơ sở dữ liệu qua Sequelize ORM sử dụng Prepared Statements và tham số hóa; hàm `escapeLike` áp dụng cho các truy vấn `LIKE`.
 * **Chống XSS (Cross-Site Scripting)**: Toàn bộ dữ liệu hiển thị trên giao diện EJS và client JavaScript đều được mã hóa thẻ HTML (`escapeHtml`).
 * **Bảo vệ CSRF**: Middleware CSRF token bảo vệ toàn bộ các thao tác thay đổi dữ liệu (POST, PUT, DELETE).
 * **An toàn Upload & Nén tệp**:
   * Kiểm tra định dạng ảnh qua **Magic Bytes** thực tế (thay vì chỉ tin vào đuôi mở rộng).
-  * Chống tấn công giải nén **Zip Slip** (kiểm tra tính hợp lệ của đường dẫn giải nén) và **Zip Bomb** (giới hạn dung lượng và tỷ lệ nén).
+  * Chống tấn công giải nén **Zip Slip** (kiểm tra đường dẫn hợp lệ) và **Zip Bomb** (giới hạn số tệp và tổng dung lượng giải nén).
 * **Bảo vệ chuyển hướng (Open Redirect)**: Tham số chuyển trang sau đăng nhập (`next`) chỉ chấp nhận đường dẫn nội bộ bắt đầu bằng dấu `/`.
-* **Xử lý sự cố AI an toàn (Graceful Fallback)**: Khi dịch vụ AI gặp sự cố hoặc hết hạn ngạch (429/timeout), hệ thống tự động fallback về tìm kiếm từ khóa truyền thống và thông báo thân thiện tới người dùng mà không làm crash ứng dụng.
+* **Xử lý sự cố AI an toàn (Graceful Fallback)**: Khi dịch vụ AI gặp sự cố hoặc hết hạn ngạch, hệ thống tự động fallback về tìm kiếm từ khóa/BM25F và hiển thị thông báo thân thiện tới người dùng mà không làm crash ứng dụng.

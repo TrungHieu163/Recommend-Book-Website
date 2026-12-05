@@ -54,9 +54,35 @@ async function search({ q, productType, page = 1, limit = 15 } = {}) {
 
   const offset = (page - 1) * limit;
 
+  // Ưu tiên sách khớp chính xác tên/mã/tác giả trước khi xếp theo ngày tạo
+  let order = [['createDate', 'DESC']];
+  if (
+    q &&
+    typeof q === 'string' &&
+    q.trim().length > 0 &&
+    models.sequelize &&
+    typeof models.sequelize.escape === 'function'
+  ) {
+    const rawKeyword = q.trim();
+    const escapedRaw = escapeLike(rawKeyword);
+    const sqlExact = models.sequelize.escape(rawKeyword);
+    const sqlPrefix = models.sequelize.escape(`${escapedRaw}%`);
+    const sqlContains = models.sequelize.escape(`%${escapedRaw}%`);
+
+    order = [
+      [
+        models.sequelize.literal(
+          `CASE WHEN product_name = ${sqlExact} OR product_id = ${sqlExact} THEN 0 WHEN product_name LIKE ${sqlPrefix} OR author = ${sqlExact} THEN 1 WHEN product_name LIKE ${sqlContains} OR author LIKE ${sqlContains} THEN 2 ELSE 3 END`,
+        ),
+        'ASC',
+      ],
+      ['createDate', 'DESC'],
+    ];
+  }
+
   const { count, rows } = await models.Book.findAndCountAll({
     where,
-    order: [['createDate', 'DESC']],
+    order,
     limit,
     offset,
   });
