@@ -114,5 +114,131 @@ describe('AI-1 — Chatbot tư vấn sách RAG (chatbot.service, chatbot.js & ch
       smartSearch.search.mockRestore();
       llmClient.generateText.mockRestore();
     });
+
+    it('chặn mã sách bịa đặt dạng [MBK...] không có gạch đầu dòng và đảm bảo books khớp với reply', async () => {
+      const mockBooks = [
+        {
+          id: 10,
+          productId: 'BK00413',
+          productName: 'Combo 3 Cuốn Sách Học Sinh',
+          author: 'Phạm Quang Huấn',
+          productType: 'Thiếu nhi',
+          description: 'Sách kỹ năng cho học sinh.',
+        },
+        {
+          id: 11,
+          productId: 'BK00749',
+          productName: 'Sách 3+ Cùng Bé Lớn Khôn',
+          author: 'Trương Hiếu Linh',
+          productType: 'Thiếu nhi',
+          description: 'Sách giáo dục sớm cho bé.',
+        },
+      ];
+
+      jest.spyOn(smartSearch, 'search').mockResolvedValue({
+        data: mockBooks,
+      });
+
+      jest.spyOn(llmClient, 'generateText').mockResolvedValue(
+        '[MBK00819] "Frieren - Pháp Sư Tiễn Táng" (Tác giả: Kanehito Yamada): Câu chuyện hấp dẫn.\n[MBK00853] "Spy X Family Tập 10" (Tác giả: Tatsuya Endo): Hành động giả tưởng.',
+      );
+
+      const result = await chatbotService.chat({
+        message: 'Gợi ý thêm 2 cuốn ngẫu nhiên',
+      });
+
+      expect(result.reply).not.toContain('MBK00819');
+      expect(result.reply).toContain('[BK00413]');
+      expect(result.reply).toContain('[BK00749]');
+      expect(result.books.map((b) => b.productId)).toEqual(['BK00413', 'BK00749']);
+
+      smartSearch.search.mockRestore();
+      llmClient.generateText.mockRestore();
+    });
+
+    it('loại bỏ sách đã gợi ý ở lượt trước và giữ chủ đề gốc khi người dùng hỏi "Thêm 4 cuốn nữa"', async () => {
+      const mockBooks = [
+        { id: 1, productId: 'BK00001', productName: 'Truyện A', author: 'Tác giả A', productType: 'Truyện tranh' },
+        { id: 2, productId: 'BK00002', productName: 'Truyện B', author: 'Tác giả B', productType: 'Truyện tranh' },
+        { id: 3, productId: 'BK00003', productName: 'Truyện C', author: 'Tác giả C', productType: 'Truyện tranh' },
+        { id: 4, productId: 'BK00004', productName: 'Truyện D', author: 'Tác giả D', productType: 'Truyện tranh' },
+        { id: 5, productId: 'BK00005', productName: 'Truyện E', author: 'Tác giả E', productType: 'Truyện tranh' },
+        { id: 6, productId: 'BK00006', productName: 'Truyện F', author: 'Tác giả F', productType: 'Truyện tranh' },
+      ];
+
+      const searchSpy = jest.spyOn(smartSearch, 'search').mockResolvedValue({
+        data: mockBooks,
+        interpretation: { genres: ['Truyện tranh'], keywords: [] },
+      });
+
+      jest.spyOn(llmClient, 'generateText').mockResolvedValue(
+        '- [BK00003] Truyện C (Tác giả: Tác giả C): Hay.\n- [BK00004] Truyện D (Tác giả: Tác giả D): Hấp dẫn.\n- [BK00005] Truyện E (Tác giả: Tác giả E): Thú vị.\n- [BK00006] Truyện F (Tác giả: Tác giả F): Đáng đọc.',
+      );
+
+      const result = await chatbotService.chat({
+        message: 'Thêm 4 cuốn nữa',
+        history: [
+          { role: 'user', content: 'Gợi ý truyện tranh hay' },
+          {
+            role: 'model',
+            content: '- [BK00001] Truyện A (Tác giả: Tác giả A): Hay.\n- [BK00002] Truyện B (Tác giả: Tác giả B): Vui.',
+          },
+        ],
+      });
+
+      expect(searchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: 'Gợi ý truyện tranh hay',
+        }),
+      );
+      const returnedIds = result.books.map((b) => b.productId);
+      expect(returnedIds).not.toContain('BK00001');
+      expect(returnedIds).not.toContain('BK00002');
+      expect(returnedIds).toEqual(['BK00003', 'BK00004', 'BK00005', 'BK00006']);
+
+      smartSearch.search.mockRestore();
+      llmClient.generateText.mockRestore();
+    });
+
+    it('giữ nguyên chủ đề "truyện tranh trinh thám" khi người dùng hỏi tiếp "còn truyện nữa không"', async () => {
+      const searchSpy = jest.spyOn(smartSearch, 'search').mockResolvedValue({
+        data: [
+          {
+            id: 20,
+            productId: 'BK00831',
+            productName: 'Combo Thám Tử Lừng Danh Conan',
+            author: 'Gosho Aoyama',
+            productType: 'Truyện tranh',
+          },
+        ],
+        interpretation: { genres: ['Truyện tranh'], keywords: [] },
+      });
+
+      jest.spyOn(llmClient, 'generateText').mockResolvedValue(
+        '[BK00831] Combo Thám Tử Lừng Danh Conan (Tác giả: Gosho Aoyama): Truyện tranh trinh thám kinh điển.',
+      );
+
+      const result = await chatbotService.chat({
+        message: 'còn truyện nữa không',
+        history: [
+          { role: 'user', content: 'truyện tranh trinh thám' },
+          {
+            role: 'model',
+            content: '[BK00817] Hồ Sơ Mật The Top Secret Season 0 (Tác giả: Reiko Shimizu): Điều tra phá án.',
+          },
+        ],
+      });
+
+      expect(searchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: 'trinh thám',
+          productType: 'Truyện tranh',
+        }),
+      );
+      expect(result.books.map((b) => b.productId)).toEqual(['BK00831']);
+
+      smartSearch.search.mockRestore();
+      llmClient.generateText.mockRestore();
+    });
   });
 });

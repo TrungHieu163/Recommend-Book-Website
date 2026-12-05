@@ -204,9 +204,27 @@
       bubbleDiv.style.lineHeight = '1.55';
       bubbleDiv.style.whiteSpace = 'pre-line';
 
-      // Định dạng xuống dòng cho các đầu mục sách và **chữ đậm** (vẫn escape HTML chống XSS)
-      const normalizedText = String(text || '').replace(/\s+(-\s+\[BK\d+\]|\[BK\d+\])/gi, '\n$1');
-      const safeHtml = escapeHtml(normalizedText).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      // Định dạng xuống dòng cho các đầu mục sách, **chữ đậm** và gắn link cho mã sách [BKxxxxx] (vẫn escape HTML chống XSS)
+      const normalizedText = String(text || '')
+        .replace(/(?:^|\n)\s*[-*•]\s*(\[[A-Z]+\d+\])/gi, '\n$1')
+        .replace(/^\n+/, '')
+        .replace(/([^\n])\s+(\[[A-Z]+\d+\])/gi, '$1\n$2');
+      let safeHtml = escapeHtml(normalizedText).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+      if (Array.isArray(books) && books.length > 0) {
+        const bookMap = new Map();
+        books.forEach((b) => {
+          if (b && b.productId && b.id) {
+            bookMap.set(String(b.productId).toUpperCase(), b);
+          }
+        });
+        safeHtml = safeHtml.replace(/\[([A-Z]{1,6}\d+)\]/gi, (match, code) => {
+          const matched = bookMap.get(String(code).toUpperCase());
+          if (!matched) return match;
+          return `<a href="/books/${encodeURIComponent(matched.id)}" class="fw-semibold text-primary text-decoration-underline" title="Xem chi tiết ${escapeHtml(matched.productName)}">[${escapeHtml(matched.productId)}]</a>`;
+        });
+      }
+
       bubbleDiv.innerHTML = safeHtml;
 
       msgDiv.appendChild(avatarDiv);
@@ -299,7 +317,7 @@
           },
           body: JSON.stringify({
             message: clean,
-            history: this.history.slice(-6),
+            history: this.history.slice(0, -1).slice(-12),
           }),
         });
 
@@ -319,11 +337,15 @@
 
         this.appendAiMessage(replyText, books, isFallback);
       } catch (err) {
-        this.appendAiMessage(
-          `Trợ lý AI gặp lỗi: ${err.message || 'Hệ thống bận'}. Vui lòng thử lại sau.`,
-          [],
-          true,
-        );
+        const rawMsg = String((err && err.message) || '').trim();
+        const isNetworkError =
+          !rawMsg ||
+          /failed to fetch|networkerror|load failed|network request failed|aborted/i.test(rawMsg);
+        const friendlyMsg = isNetworkError
+          ? 'Không thể kết nối tới máy chủ BookWeb (mạng bị gián đoạn hoặc máy chủ đang khởi động lại). Vui lòng thử lại sau giây lát.'
+          : `${rawMsg}. Vui lòng thử lại sau.`;
+
+        this.appendAiMessage(friendlyMsg, [], true);
       } finally {
         this.setTyping(false);
       }

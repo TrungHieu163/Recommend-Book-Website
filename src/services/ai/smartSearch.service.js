@@ -156,8 +156,8 @@ const CONCEPT_EXPANSIONS = [
     genres: ['Công nghệ'],
   },
   {
-    triggers: ['pha an', 'suy luan', 'toi pham', 'trinh tham'],
-    expands: ['trinh tham', 'tieu thuyet', 'van hoc'],
+    triggers: ['pha an', 'suy luan', 'toi pham', 'trinh tham', 'tham tu', 'dieu tra'],
+    expands: ['trinh tham', 'tham tu', 'vu an', 'pha an', 'suy luan', 'dieu tra', 'hinh su', 'bi an'],
     genres: ['Văn học', 'Truyện tranh'],
   },
   {
@@ -663,8 +663,25 @@ async function search({ query, productType, limit = 12 } = {}) {
   };
 }
 
+function expandTopicTerms(topic) {
+  const norm = normalizeForMatch(topic);
+  if (!norm) return [];
+  const padded = ` ${norm} `;
+  const terms = new Set([norm]);
+
+  for (const exp of CONCEPT_EXPANSIONS) {
+    if (exp.triggers.some((t) => containsPhrase(padded, t))) {
+      for (const e of exp.expands) {
+        terms.add(e);
+      }
+    }
+  }
+  return Array.from(terms).filter((t) => t.length >= 2);
+}
+
 module.exports = {
   search,
   RRF_K,
   invalidateLexicalIndex,
+  expandTopicTerms,
 };
