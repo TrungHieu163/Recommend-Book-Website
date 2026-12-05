@@ -352,9 +352,16 @@
         const url = this.isEditMode ? `/api/books/${this.editingId}` : '/api/books';
         const method = this.isEditMode ? 'PUT' : 'POST';
 
+        const csrfToken =
+          document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ||
+          document.querySelector('input[name="_csrf"]')?.value ||
+          '';
+        const headers = { Accept: 'application/json' };
+        if (csrfToken) headers['X-CSRF-Token'] = csrfToken;
+
         const res = await fetch(url, {
           method,
-          headers: { Accept: 'application/json' },
+          headers,
           body: formData,
         });
 
