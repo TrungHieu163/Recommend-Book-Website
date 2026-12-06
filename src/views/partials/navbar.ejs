@@ -1,72 +1,73 @@
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
-  <div class="container-fluid px-4">
-    <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/">
-      <i class="bi bi-book-half text-primary fs-4"></i>
-      <span>BookWeb <span class="badge bg-primary text-wrap fs-6">AI</span></span>
+<nav class="navbar navbar-expand-lg navbar-light editorial-navbar sticky-top">
+  <div class="container-fluid store-container px-3 px-md-4">
+    <a class="navbar-brand d-flex align-items-center gap-2 me-4" href="/">
+      <span class="brand-mark"><i class="bi bi-book-half"></i></span>
+      <span>BookWeb</span>
     </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
+    <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar" aria-controls="mainNavbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
     <div class="collapse navbar-collapse" id="mainNavbar">
-      <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+      <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1">
         <li class="nav-item">
           <a class="nav-link <%= typeof activeNav !== 'undefined' && activeNav === 'home' ? 'active fw-semibold' : '' %>" href="/">
-            <i class="bi bi-compass me-1"></i>Khám phá
+            Khám phá
           </a>
         </li>
         <li class="nav-item">
           <a class="nav-link <%= typeof activeNav !== 'undefined' && activeNav === 'contact' ? 'active fw-semibold' : '' %>" href="/contact">
-            <i class="bi bi-envelope me-1"></i>Liên hệ
+            Liên hệ
           </a>
         </li>
         <% if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') { %>
         <li class="nav-item dropdown">
           <a class="nav-link dropdown-toggle <%= typeof activeNav !== 'undefined' && (activeNav === 'admin-dashboard' || activeNav === 'admin-books' || activeNav === 'admin-contacts' || activeNav === 'admin-users') ? 'active fw-semibold' : '' %>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-            <i class="bi bi-gear-fill me-1"></i>Quản trị
+            Quản trị
           </a>
-          <ul class="dropdown-menu shadow">
-            <li><a class="dropdown-item" href="/admin"><i class="bi bi-speedometer2 me-2"></i>Bảng điều khiển</a></li>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="/admin"><i class="bi bi-speedometer2 me-2 text-muted"></i>Bảng điều khiển</a></li>
             <li><hr class="dropdown-divider"></li>
-            <li><a class="dropdown-item" href="/admin/books"><i class="bi bi-table me-2"></i>Quản lý sách</a></li>
-            <li><a class="dropdown-item" href="/admin/users"><i class="bi bi-people me-2"></i>Quản lý người dùng</a></li>
-            <li><a class="dropdown-item" href="/admin/contacts"><i class="bi bi-chat-left-dots me-2"></i>Quản lý liên hệ</a></li>
+            <li><a class="dropdown-item" href="/admin/books"><i class="bi bi-table me-2 text-muted"></i>Quản lý sách</a></li>
+            <li><a class="dropdown-item" href="/admin/users"><i class="bi bi-people me-2 text-muted"></i>Quản lý người dùng</a></li>
+            <li><a class="dropdown-item" href="/admin/contacts"><i class="bi bi-chat-left-dots me-2 text-muted"></i>Quản lý liên hệ</a></li>
           </ul>
         </li>
         <% } %>
       </ul>
 
-      <ul class="navbar-nav ms-auto align-items-center gap-2">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
         <% if (typeof currentUser !== 'undefined' && currentUser) { %>
           <% const replyBadgeCount = typeof unreadReplyCount !== 'undefined' ? Number(unreadReplyCount) : 0; %>
           <li class="nav-item">
-            <a class="nav-link position-relative" href="/me/contacts" title="Liên hệ & Phản hồi">
-              <i class="bi bi-bell-fill <%= replyBadgeCount > 0 ? 'text-warning' : 'text-light' %>"></i>
+            <a class="nav-link position-relative px-2" href="/me/contacts" title="Liên hệ & Phản hồi">
+              <i class="bi bi-bell <%= replyBadgeCount > 0 ? 'text-warning' : '' %>"></i>
               <% if (replyBadgeCount > 0) { %>
-                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem;">
+                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.62rem;">
                   <%= replyBadgeCount %>
                 </span>
               <% } %>
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="/me/favorites" title="Sách yêu thích">
-              <i class="bi bi-heart-fill text-danger me-1"></i>Yêu thích
+            <a class="nav-link d-flex align-items-center gap-1" href="/me/favorites" title="Sách yêu thích">
+              <i class="bi bi-heart text-danger"></i>
+              <span>Yêu thích</span>
             </a>
           </li>
           <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle d-flex align-items-center gap-1" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-              <i class="bi bi-person-circle fs-5"></i>
+            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <i class="bi bi-person-circle fs-5 text-muted"></i>
               <span><%= currentUser.fullName || currentUser.email %></span>
               <% if (currentUser.role === 'admin') { %>
-                <span class="badge bg-warning text-dark ms-1">Admin</span>
+                <span class="badge rounded-pill" style="background: var(--bw-accent-soft); color: var(--bw-accent); font-size: 0.7rem;">Admin</span>
               <% } %>
             </a>
-            <ul class="dropdown-menu dropdown-menu-end shadow">
-              <li><a class="dropdown-item" href="/me/profile"><i class="bi bi-person me-2"></i>Hồ sơ & Sở thích</a></li>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item" href="/me/profile"><i class="bi bi-person me-2 text-muted"></i>Hồ sơ & Sở thích</a></li>
               <li>
                 <a class="dropdown-item d-flex justify-content-between align-items-center" href="/me/contacts">
-                  <span><i class="bi bi-chat-left-text me-2"></i>Liên hệ của tôi</span>
+                  <span><i class="bi bi-chat-left-text me-2 text-muted"></i>Liên hệ của tôi</span>
                   <% if (replyBadgeCount > 0) { %>
                     <span class="badge bg-danger rounded-pill ms-2"><%= replyBadgeCount %></span>
                   <% } %>
@@ -87,10 +88,10 @@
           </li>
         <% } else { %>
           <li class="nav-item">
-            <a class="btn btn-outline-light btn-sm px-3" href="/auth/login">Đăng nhập</a>
+            <a class="btn btn-outline-secondary btn-sm px-3 rounded-pill" href="/auth/login">Đăng nhập</a>
           </li>
           <li class="nav-item">
-            <a class="btn btn-primary btn-sm px-3" href="/auth/register">Đăng ký</a>
+            <a class="btn btn-primary btn-sm px-3 rounded-pill" href="/auth/register">Đăng ký</a>
           </li>
         <% } %>
       </ul>

@@ -127,16 +127,16 @@
             </div>
           </div>
           <div id="chatbotQuickSuggestions" class="d-flex flex-column gap-1 my-1">
-            <small class="text-muted fw-semibold" style="font-size: 0.75rem;">Gợi ý câu hỏi:</small>
+            <small class="text-muted fw-semibold" style="font-size: 0.73rem;">Gợi ý nhanh:</small>
             <div class="d-flex flex-wrap gap-1">
-              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 small chatbot-chip" data-query="Sách giúp bớt trì hoãn, dễ đọc và tạo động lực">
-                🚀 Bớt trì hoãn, tạo động lực
+              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill py-1 px-2 small chatbot-chip" style="font-size: 0.76rem;" data-query="Sách giúp bớt trì hoãn, dễ đọc và tạo động lực">
+                Bớt trì hoãn, tạo động lực
               </button>
-              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 small chatbot-chip" data-query="Tiểu thuyết trinh thám ly kỳ, bất ngờ">
-                🕵️ Tiểu thuyết trinh thám
+              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill py-1 px-2 small chatbot-chip" style="font-size: 0.76rem;" data-query="Tiểu thuyết trinh thám ly kỳ, bất ngờ">
+                Tiểu thuyết trinh thám
               </button>
-              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2 small chatbot-chip" data-query="Sách quản lý tài chính cá nhân cho người mới">
-                💰 Tài chính cho người mới
+              <button type="button" class="btn btn-sm btn-outline-primary rounded-pill py-1 px-2 small chatbot-chip" style="font-size: 0.76rem;" data-query="Sách quản lý tài chính cá nhân cho người mới">
+                Tài chính cho người mới
               </button>
             </div>
           </div>

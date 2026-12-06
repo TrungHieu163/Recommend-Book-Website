@@ -389,17 +389,18 @@
           const cover = book.pathImage || '/images/no-cover.png';
           return `
           <div class="col">
-            <div class="card h-100 shadow-sm book-card border-0 rounded-3 overflow-hidden">
-              <div class="position-relative overflow-hidden text-center bg-light" style="height: 250px;">
-                <img src="${escapeHtml(cover)}" 
-                     class="card-img-top h-100 w-auto object-fit-contain p-2" 
-                     alt="${escapeHtml(book.productName)}"
-                     loading="lazy"
-                     onerror="this.onerror=null; this.src='/images/no-cover.png';">
-                <span class="badge bg-secondary position-absolute top-0 start-0 m-2">
+            <article class="card h-100 book-card overflow-hidden">
+              <div class="book-cover-stage">
+                <a href="/books/${book.id}" class="d-flex align-items-center justify-content-center w-100 h-100 text-decoration-none">
+                  <img src="${escapeHtml(cover)}" 
+                       alt="${escapeHtml(book.productName)}"
+                       loading="lazy"
+                       onerror="this.onerror=null; this.src='/images/no-cover.png';">
+                </a>
+                <span class="book-genre-label position-absolute top-0 start-0 m-2">
                   ${escapeHtml(book.productType || 'Sách')}
                 </span>
-                <button class="btn btn-sm btn-light rounded-circle position-absolute top-0 end-0 m-2 shadow-sm btn-favorite" 
+                <button class="book-fav-btn position-absolute top-0 end-0 m-2 btn-favorite" 
                         data-book-id="${book.id}" 
                         aria-label="Yêu thích" 
                         title="Thêm vào yêu thích">
@@ -407,23 +408,19 @@
                 </button>
               </div>
               <div class="card-body d-flex flex-column p-3">
-                <h6 class="card-title fw-bold text-truncate mb-1" title="${escapeHtml(book.productName)}">
-                  <a href="/books/${book.id}" class="text-decoration-none text-dark">
+                <h6 class="book-card-title line-clamp-2 mb-1" title="${escapeHtml(book.productName)}">
+                  <a href="/books/${book.id}">
                     ${escapeHtml(book.productName)}
                   </a>
                 </h6>
-                <p class="card-subtitle text-muted small mb-2 text-truncate">
+                <p class="text-muted small mb-2 text-truncate">
                   ${escapeHtml(book.author || 'Tác giả chưa cập nhật')}
                 </p>
-                <p class="card-text text-secondary small flex-grow-1 line-clamp-3 mb-3">
+                <p class="card-text text-secondary small flex-grow-1 line-clamp-2 mb-0" style="line-height: 1.55;">
                   ${escapeHtml(book.description || 'Chưa có mô tả cho cuốn sách này.')}
                 </p>
-                <div class="mt-auto pt-2 border-top d-flex justify-content-between align-items-center">
-                  <small class="text-muted font-monospace">${escapeHtml(book.productId)}</small>
-                  <a href="/books/${book.id}" class="btn btn-outline-primary btn-sm px-3 fw-semibold">Chi tiết</a>
-                </div>
               </div>
-            </div>
+            </article>
           </div>
         `;
         })
@@ -528,17 +525,17 @@
             const cover = b.pathImage || '/images/no-cover.png';
             return `
             <div class="col">
-              <div class="card h-100 border p-2 shadow-sm rounded-3">
-                <div class="d-flex gap-2 align-items-center">
+              <div class="for-you-card h-100">
+                <div class="d-flex gap-3 align-items-center">
                   <a href="/books/${b.id}" class="flex-shrink-0">
-                    <img src="${escapeHtml(cover)}" class="rounded object-fit-contain" style="width: 55px; height: 75px;" alt="${escapeHtml(b.productName)}" onerror="this.onerror=null; this.src='/images/no-cover.png';">
+                    <img src="${escapeHtml(cover)}" class="for-you-cover" alt="${escapeHtml(b.productName)}" onerror="this.onerror=null; this.src='/images/no-cover.png';">
                   </a>
                   <div class="overflow-hidden">
-                    <span class="badge bg-light text-dark border small" style="font-size: 0.7rem;">${escapeHtml(b.productType || 'Sách')}</span>
-                    <h6 class="card-title fw-bold text-truncate mb-1 mt-1 small" title="${escapeHtml(b.productName)}">
-                      <a href="/books/${b.id}" class="text-decoration-none text-dark">${escapeHtml(b.productName)}</a>
+                    <div class="text-uppercase fw-semibold mb-1" style="font-size: 0.68rem; letter-spacing: 0.05em; color: var(--bw-accent);">${escapeHtml(b.productType || 'Sách')}</div>
+                    <h6 class="book-card-title line-clamp-2 mb-1" style="font-size: 0.88rem;" title="${escapeHtml(b.productName)}">
+                      <a href="/books/${b.id}">${escapeHtml(b.productName)}</a>
                     </h6>
-                    <small class="text-muted d-block text-truncate" style="font-size: 0.75rem;">${escapeHtml(b.author || 'Chưa rõ tác giả')}</small>
+                    <small class="text-muted d-block text-truncate" style="font-size: 0.76rem;">${escapeHtml(b.author || 'Chưa rõ tác giả')}</small>
                   </div>
                 </div>
               </div>
