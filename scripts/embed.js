@@ -11,7 +11,7 @@ const env = require('../src/config/env');
 
 async function run() {
   console.log('--- BẮT ĐẦU TẠO EMBEDDING CHO KHO SÁCH ---');
-  console.log(`Provider: ${env.ai.provider} | Model: ${env.ai.embedModel || 'default'}`);
+  console.log(`Provider: ${env.ai.provider} | Embed model: ${embeddingService.getActiveEmbedModelName()}`);
 
   if (env.ai.provider === 'none') {
     console.log('AI_PROVIDER=none: Tính năng AI đang tắt. Thoát script.');

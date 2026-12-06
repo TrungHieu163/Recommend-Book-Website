@@ -12,20 +12,17 @@
   <div class="row g-4">
     <!-- Cột trái: Ảnh bìa lớn, Nút Yêu thích, Khối Mua ở đâu -->
     <div class="col-lg-4 col-md-5">
-      <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white text-center p-3">
-        <div class="position-relative d-inline-block mx-auto mb-3" style="max-height: 420px;">
+      <div class="card border rounded-4 overflow-hidden mb-4 bg-white text-center p-4">
+        <div class="position-relative d-inline-flex align-items-center justify-content-center mx-auto mb-3 p-3 rounded-3 w-100" style="min-height: 360px; max-height: 440px; background: var(--bw-surface-warm);">
           <img src="<%= book.pathImage || '/images/no-cover.png' %>" 
                alt="<%= book.productName %>" 
-               class="img-fluid rounded-3 shadow-sm object-fit-contain" 
-               style="max-height: 400px; width: auto;"
+               class="img-fluid rounded-2 object-fit-contain" 
+               style="max-height: 390px; width: auto; box-shadow: 0 12px 28px -8px rgba(28, 25, 23, 0.3);"
                onerror="this.onerror=null; this.src='/images/no-cover.png';">
-          <span class="badge bg-primary position-absolute top-0 start-0 m-2">
-            <%= book.productType || 'Sách' %>
-          </span>
         </div>
 
         <!-- Nút Yêu thích (F15 của C) -->
-        <button class="btn btn-outline-danger w-100 py-2 fw-semibold btn-favorite" data-book-id="<%= book.id %>">
+        <button class="btn btn-outline-danger w-100 py-2 fw-semibold rounded-pill btn-favorite" data-book-id="<%= book.id %>">
           <i class="bi bi-heart me-1"></i>Thêm vào yêu thích
         </button>
       </div>
@@ -83,7 +80,7 @@
           </span>
         </div>
 
-        <h1 class="h2 fw-bold text-dark mb-3"><%= book.productName %></h1>
+        <h1 class="h2 font-serif fw-bold text-dark mb-3"><%= book.productName %></h1>
         <p class="fs-6 text-muted mb-4">
           Tác giả: <strong class="text-dark"><%= book.author || 'Chưa cập nhật' %></strong>
         </p>

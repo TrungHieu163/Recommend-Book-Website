@@ -1,25 +1,487 @@
-/* CSS Tuỳ chỉnh cho BookWeb AI */
+/* ==========================================================================
+   BookWeb — Editorial Bookstore Design System (Paper & Forest Ink)
+   ========================================================================== */
 
 :root {
-  --primary-color: #0d6efd;
+  --bw-bg: #faf7f2;
+  --bw-surface: #ffffff;
+  --bw-surface-warm: #f3ede2;
+  --bw-border: #e6dfd2;
+  --bw-border-strong: #d5cbb9;
+  --bw-ink: #1c1917;
+  --bw-ink-muted: #6b655e;
+  --bw-ink-subtle: #8f877d;
+  --bw-accent: #1e4d3b;
+  --bw-accent-hover: #163a2c;
+  --bw-accent-soft: #eaf2ee;
+  --bw-warm: #b45309;
+  --bw-warm-soft: #fdf3e7;
+  --bw-danger: #b91c1c;
+
+  --bw-font-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bw-font-serif: 'Lora', Georgia, 'Times New Roman', serif;
+
+  /* Override Bootstrap 5 theme tokens */
+  --bs-primary: #1e4d3b;
+  --bs-primary-rgb: 30, 77, 59;
+  --bs-primary-bg-subtle: #eaf2ee;
+  --bs-primary-border-subtle: #c5dad0;
+  --bs-primary-text-emphasis: #143629;
+  --bs-body-bg: #faf7f2;
+  --bs-body-color: #1c1917;
+  --bs-secondary-color: #6b655e;
+  --bs-border-color: #e6dfd2;
+  --bs-link-color: #1e4d3b;
+  --bs-link-hover-color: #143629;
+  --bs-font-sans-serif: var(--bw-font-sans);
 }
 
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  color: #212529;
+  font-family: var(--bw-font-sans);
+  background-color: var(--bw-bg) !important;
+  color: var(--bw-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* Thẻ sách khám phá */
+.font-serif {
+  font-family: var(--bw-font-serif);
+}
+
+/* Override Bootstrap primary buttons & controls */
+.btn-primary {
+  --bs-btn-bg: var(--bw-accent);
+  --bs-btn-border-color: var(--bw-accent);
+  --bs-btn-hover-bg: var(--bw-accent-hover);
+  --bs-btn-hover-border-color: var(--bw-accent-hover);
+  --bs-btn-active-bg: #122f24;
+  --bs-btn-active-border-color: #122f24;
+  --bs-btn-disabled-bg: #6b8a7d;
+  --bs-btn-disabled-border-color: #6b8a7d;
+}
+
+.btn-outline-primary {
+  --bs-btn-color: var(--bw-accent);
+  --bs-btn-border-color: var(--bw-accent);
+  --bs-btn-hover-bg: var(--bw-accent);
+  --bs-btn-hover-border-color: var(--bw-accent);
+  --bs-btn-active-bg: var(--bw-accent-hover);
+  --bs-btn-active-border-color: var(--bw-accent-hover);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--bw-accent);
+  box-shadow: 0 0 0 0.2rem rgba(30, 77, 59, 0.14);
+}
+
+.form-check-input:checked {
+  background-color: var(--bw-accent);
+  border-color: var(--bw-accent);
+}
+
+/* Container breathing room on wide monitors */
+.store-container {
+  max-width: 1280px;
+  margin-inline: auto;
+}
+
+/* ==========================================================================
+   Navbar (Light Paper Editorial)
+   ========================================================================== */
+.editorial-navbar {
+  background-color: rgba(250, 247, 242, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--bw-border);
+  padding-block: 0.7rem;
+}
+
+.editorial-navbar .navbar-brand {
+  font-family: var(--bw-font-serif);
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+  color: var(--bw-ink);
+}
+
+.editorial-navbar .brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background-color: var(--bw-accent);
+  color: #faf7f2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.editorial-navbar .nav-link {
+  color: var(--bw-ink-muted);
+  font-weight: 500;
+  font-size: 0.92rem;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.editorial-navbar .nav-link:hover,
+.editorial-navbar .nav-link.active {
+  color: var(--bw-ink);
+  background-color: var(--bw-surface-warm);
+}
+
+.editorial-navbar .dropdown-menu {
+  border: 1px solid var(--bw-border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px -8px rgba(28, 25, 23, 0.12);
+  padding: 0.45rem;
+}
+
+.editorial-navbar .dropdown-item {
+  border-radius: 8px;
+  font-size: 0.9rem;
+  padding: 0.45rem 0.75rem;
+}
+
+/* ==========================================================================
+   Editorial Hero & Search
+   ========================================================================== */
+.editorial-hero {
+  background: var(--bw-surface);
+  border: 1px solid var(--bw-border);
+  border-radius: 20px;
+  padding: 2.5rem 2.25rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.editorial-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 92% 18%, rgba(30, 77, 59, 0.06), transparent 46%),
+              radial-gradient(circle at 8% 92%, rgba(180, 83, 9, 0.05), transparent 42%);
+  pointer-events: none;
+}
+
+.editorial-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bw-accent);
+  margin-bottom: 0.75rem;
+}
+
+.editorial-hero-title {
+  font-family: var(--bw-font-serif);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--bw-ink);
+  margin-bottom: 0.75rem;
+}
+
+.editorial-hero-subtitle {
+  color: var(--bw-ink-muted);
+  font-size: 0.98rem;
+  line-height: 1.6;
+  max-width: 600px;
+  margin-bottom: 1.5rem;
+}
+
+.editorial-search-bar {
+  background: var(--bw-bg);
+  border: 1px solid var(--bw-border-strong);
+  border-radius: 14px;
+  padding: 0.35rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+.editorial-search-bar:focus-within {
+  background: var(--bw-surface);
+  border-color: var(--bw-accent);
+  box-shadow: 0 0 0 3px rgba(30, 77, 59, 0.12);
+}
+
+.editorial-search-bar .form-control {
+  background: transparent;
+  border: 0;
+  box-shadow: none !important;
+  font-size: 0.96rem;
+  color: var(--bw-ink);
+}
+
+.editorial-search-bar .btn-primary {
+  border-radius: 10px;
+  padding-inline: 1.35rem;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+
+.ai-toggle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin-top: 0.9rem;
+  font-size: 0.85rem;
+  color: var(--bw-ink-muted);
+}
+
+.ai-mode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: var(--bw-accent);
+  background: var(--bw-accent-soft);
+  border: 1px solid #c5dad0;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+}
+
+.ai-interpretation-banner {
+  background: var(--bw-accent-soft);
+  border: 1px solid #c5dad0;
+  color: var(--bw-ink);
+  border-radius: 10px;
+  padding: 0.55rem 0.9rem;
+  font-size: 0.85rem;
+}
+
+/* ==========================================================================
+   Genre Filter Chips
+   ========================================================================== */
+.genre-chip {
+  border-radius: 999px !important;
+  font-size: 0.84rem;
+  font-weight: 500;
+  padding: 0.38rem 0.95rem;
+  border: 1px solid var(--bw-border-strong) !important;
+  background-color: var(--bw-surface);
+  color: var(--bw-ink-muted);
+  transition: all 0.15s ease;
+}
+
+.genre-chip:hover {
+  border-color: var(--bw-accent) !important;
+  color: var(--bw-accent);
+  background-color: var(--bw-accent-soft);
+}
+
+.genre-chip.active,
+.genre-chip.btn-primary {
+  background-color: var(--bw-accent) !important;
+  border-color: var(--bw-accent) !important;
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
+   Book Cards & Recommendations
+   ========================================================================== */
+.editorial-section-box {
+  background: var(--bw-surface);
+  border: 1px solid var(--bw-border);
+  border-radius: 18px;
+  padding: 1.5rem;
+}
+
+.editorial-section-title {
+  font-family: var(--bw-font-serif);
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.015em;
+  color: var(--bw-ink);
+}
+
+.for-you-card {
+  background: var(--bw-bg);
+  border: 1px solid var(--bw-border);
+  border-radius: 12px;
+  padding: 0.75rem;
+  transition: transform 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.for-you-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--bw-border-strong);
+  background: var(--bw-surface);
+}
+
+.for-you-cover {
+  width: 54px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: 0 4px 10px -2px rgba(28, 25, 23, 0.2);
+}
+
 .book-card {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  background: var(--bw-surface);
+  border: 1px solid var(--bw-border) !important;
+  border-radius: 14px !important;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 
 .book-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+  border-color: var(--bw-border-strong) !important;
+  box-shadow: 0 14px 28px -12px rgba(28, 25, 23, 0.16) !important;
 }
 
-/* Cắt dòng văn bản */
+.book-cover-stage {
+  height: 256px;
+  background-color: var(--bw-surface-warm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.15rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.book-cover-stage img {
+  max-height: 100%;
+  max-width: 100%;
+  width: auto;
+  object-fit: contain;
+  border-radius: 4px;
+  box-shadow: 0 8px 20px -6px rgba(28, 25, 23, 0.28);
+  transition: transform 0.28s ease;
+}
+
+.book-card:hover .book-cover-stage img {
+  transform: scale(1.03);
+}
+
+.book-genre-label {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--bw-accent);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--bw-border);
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+}
+
+.book-fav-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--bw-border);
+  border-radius: 50%;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.book-fav-btn:hover {
+  transform: scale(1.08);
+  background: #ffffff;
+}
+
+.book-card-title {
+  font-family: var(--bw-font-serif);
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.38;
+  color: var(--bw-ink);
+}
+
+.book-card-title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.book-card-title a:hover {
+  color: var(--bw-accent);
+}
+
+/* Pagination */
+.pagination .page-link {
+  color: var(--bw-ink-muted);
+  border-color: var(--bw-border);
+  background-color: var(--bw-surface);
+  font-weight: 500;
+}
+
+.pagination .page-item.active .page-link {
+  background-color: var(--bw-accent);
+  border-color: var(--bw-accent);
+  color: #ffffff;
+}
+
+.pagination .page-link:hover {
+  color: var(--bw-accent);
+  background-color: var(--bw-accent-soft);
+}
+
+/* ==========================================================================
+   Footer (Warm Dark Ink)
+   ========================================================================== */
+.editorial-footer {
+  background-color: #1c1917;
+  color: #a8a29e;
+  border-top: 1px solid #292524;
+}
+
+.editorial-footer h6 {
+  font-family: var(--bw-font-serif);
+  color: #faf7f2;
+}
+
+.editorial-footer a {
+  color: #a8a29e;
+  transition: color 0.15s ease;
+}
+
+.editorial-footer a:hover {
+  color: #faf7f2;
+}
+
+/* ==========================================================================
+   Chatbot Widget (Refined Forest & Paper)
+   ========================================================================== */
+#btnChatbotToggle {
+  background-color: var(--bw-accent) !important;
+  border-color: var(--bw-accent) !important;
+  box-shadow: 0 10px 26px -6px rgba(30, 77, 59, 0.45) !important;
+  transition: transform 0.2s ease, background-color 0.2s ease;
+}
+
+#btnChatbotToggle:hover {
+  transform: translateY(-2px);
+  background-color: var(--bw-accent-hover) !important;
+}
+
+#chatbotWindow {
+  border: 1px solid var(--bw-border-strong) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 20px 50px -12px rgba(28, 25, 23, 0.24) !important;
+}
+
+#chatbotWindow .card-header {
+  background-color: var(--bw-accent) !important;
+}
+
+#chatbotMessages {
+  background-color: var(--bw-bg) !important;
+}
+
+/* ==========================================================================
+   Utilities & Admin Table Compatibility
+   ========================================================================== */
 .line-clamp-2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -34,7 +496,6 @@ body {
   overflow: hidden;
 }
 
-/* Bảng sách */
 .table th {
   white-space: nowrap;
 }
@@ -43,11 +504,7 @@ body {
   vertical-align: middle;
 }
 
-/* Cố định chiều cao dòng & chống giật layout (Layout shift / CLS) cho bảng sách */
-#booksTable tbody tr {
-  height: 73px;
-}
-
+#booksTable tbody tr,
 #booksTable td {
   height: 73px;
   box-sizing: border-box;
@@ -64,7 +521,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #f1f3f5;
+  background-color: var(--bw-surface-warm);
   border-radius: 0.25rem;
 }
 
@@ -79,12 +536,11 @@ body {
   display: block;
 }
 
-/* Hover effect cho dashboard shortcut cards */
 .hover-shadow {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .hover-shadow:hover {
   transform: translateY(-2px);
-  box-shadow: 0 0.25rem 0.75rem rgba(0, 0, 0, 0.12) !important;
+  box-shadow: 0 8px 20px -8px rgba(28, 25, 23, 0.16) !important;
 }
