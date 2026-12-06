@@ -25,6 +25,29 @@ try {
 const vectorIndex = new Map();
 
 /**
+ * Tên model embedding thực tế đang dùng theo provider (để phát hiện khi đổi model và cần tạo lại vector)
+ * - ollama: OLLAMA_EMBED_MODEL (mặc định bge-m3)
+ * - gemini: AI_EMBED_MODEL
+ */
+function getActiveEmbedModelName() {
+  const provider = String(env.ai.provider || '').toLowerCase();
+  if (provider === 'ollama') {
+    return `ollama:${process.env.OLLAMA_EMBED_MODEL || 'bge-m3'}`;
+  }
+  return `${provider || 'gemini'}:${env.ai.embedModel || 'text-embedding-004'}`;
+}
+
+/**
+ * Số chiều vector đang dùng trong chỉ mục (0 nếu chỉ mục trống)
+ */
+function getIndexDimension() {
+  for (const vec of vectorIndex.values()) {
+    return vec.length;
+  }
+  return 0;
+}
+
+/**
  * Tạo văn bản phục vụ embedding theo quy định tài liệu 06 mục 2
  * "{productName}. Tác giả: {author}. Thể loại: {productType}. Chủ đề: {tags}. {description}"
  */
@@ -102,8 +125,32 @@ async function initVectorIndex() {
     });
 
     vectorIndex.clear();
+
+    // Chỉ giữ các vector cùng số chiều phổ biến nhất (tránh trộn vector của 2 model khác nhau, ví dụ 768 vs 1024)
+    const dimCounts = new Map();
     for (const record of embeddings) {
       if (isValidVector(record.embedding)) {
+        const dim = record.embedding.length;
+        dimCounts.set(dim, (dimCounts.get(dim) || 0) + 1);
+      }
+    }
+    let dominantDim = 0;
+    let dominantCount = 0;
+    for (const [dim, count] of dimCounts.entries()) {
+      if (count > dominantCount) {
+        dominantDim = dim;
+        dominantCount = count;
+      }
+    }
+    if (dimCounts.size > 1) {
+      console.warn(
+        `[EmbeddingService] Phát hiện vector nhiều số chiều khác nhau (${Array.from(dimCounts.keys()).join(', ')}). ` +
+          `Chỉ dùng ${dominantDim} chiều. Hãy chạy "npm run embed" để tạo lại toàn bộ vector bằng cùng một model.`,
+      );
+    }
+
+    for (const record of embeddings) {
+      if (isValidVector(record.embedding) && record.embedding.length === dominantDim) {
         const normalized = normalizeVector(record.embedding);
         if (normalized.length > 0) {
           vectorIndex.set(record.bookId, normalized);
@@ -124,7 +171,7 @@ async function syncBookEmbedding(book) {
   try {
     const text = buildEmbeddingText(book);
     const hash = computeTextHash(text);
-    const currentModel = env.ai.embedModel || 'text-embedding-004';
+    const currentModel = getActiveEmbedModelName();
 
     // Kiểm tra xem đã có embedding chưa và hash có đổi không
     const existing = await models.BookEmbedding.findByPk(book.id);
@@ -147,6 +194,15 @@ async function syncBookEmbedding(book) {
 
     const normalized = normalizeVector(rawVector);
     if (normalized.length === 0) {
+      return null;
+    }
+
+    // Không lưu vector lệch số chiều với chỉ mục hiện tại (ví dụ provider fallback trả về model khác)
+    const indexDim = getIndexDimension();
+    if (indexDim > 0 && normalized.length !== indexDim && vectorIndex.size > 1) {
+      console.warn(
+        `[EmbeddingService] Bỏ qua vector ${normalized.length} chiều của sách ID ${book.id} (chỉ mục đang dùng ${indexDim} chiều).`,
+      );
       return null;
     }
 
@@ -204,6 +260,8 @@ function findSimilarVectors(queryVector, topK = 20) {
 }
 
 module.exports = {
+  getActiveEmbedModelName,
+  getIndexDimension,
   buildEmbeddingText,
   computeTextHash,
   normalizeVector,

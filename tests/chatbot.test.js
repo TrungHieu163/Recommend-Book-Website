@@ -200,6 +200,56 @@ describe('AI-1 — Chatbot tư vấn sách RAG (chatbot.service, chatbot.js & ch
       llmClient.generateText.mockRestore();
     });
 
+    it('từ chối lịch sự câu hỏi giải thích thuật toán ngoài phạm vi như "giải thích quicksort"', async () => {
+      const result = await chatbotService.chat({
+        message: 'giải thích quicksort',
+      });
+
+      expect(result.books).toEqual([]);
+      expect(result.reply).toContain('chỉ hỗ trợ');
+    });
+
+    it('chuyển đúng sang thể loại Kinh tế khi trước đó đang hỏi về sách Tâm lý', async () => {
+      const searchSpy = jest.spyOn(smartSearch, 'search').mockResolvedValue({
+        data: [
+          {
+            id: 30,
+            productId: 'BK00110',
+            productName: 'Nhà Đầu Tư Thông Minh',
+            author: 'Benjamin Graham',
+            productType: 'Kinh tế',
+          },
+        ],
+        interpretation: { genres: ['Kinh tế'], keywords: ['kinh te'] },
+      });
+
+      jest.spyOn(llmClient, 'generateText').mockResolvedValue(
+        '[BK00110] Nhà Đầu Tư Thông Minh (Tác giả: Benjamin Graham): Kinh điển về đầu tư giá trị.',
+      );
+
+      const result = await chatbotService.chat({
+        message: 'gợi ý 4 cuốn sách kinh tế hay',
+        history: [
+          { role: 'user', content: 'gợi ý sách tâm lý chữa lành' },
+          {
+            role: 'model',
+            content: '[BK00347] Sách Đi Làm Hạnh Phúc (Tác giả: Maggie): Chữa lành tâm lý.',
+          },
+        ],
+      });
+
+      expect(searchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          productType: 'Kinh tế',
+        }),
+      );
+      expect(searchSpy.mock.calls[0][0].query).not.toContain('tâm lý');
+      expect(result.books.map((b) => b.productId)).toEqual(['BK00110']);
+
+      smartSearch.search.mockRestore();
+      llmClient.generateText.mockRestore();
+    });
+
     it('giữ nguyên chủ đề "truyện tranh trinh thám" khi người dùng hỏi tiếp "còn truyện nữa không"', async () => {
       const searchSpy = jest.spyOn(smartSearch, 'search').mockResolvedValue({
         data: [

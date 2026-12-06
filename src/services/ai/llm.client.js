@@ -179,10 +179,8 @@ async function embedText(textOrArray) {
     if (typeof provider.embedText !== 'function') {
       throw new AppError('AI_UNAVAILABLE', 'Provider không hỗ trợ phương thức embedText', 503);
     }
-    const fallback = getFallbackProvider(provider);
-    const fallbackFn =
-      fallback && typeof fallback.embedText === 'function' ? () => fallback.embedText(textOrArray) : null;
-    return executeWithRetry('embedText (batch)', () => provider.embedText(textOrArray), fallbackFn);
+    // Không fallback chéo provider cho embedding: mỗi model tạo không gian vector khác nhau (khác số chiều/ngữ nghĩa)
+    return executeWithRetry('embedText (batch)', () => provider.embedText(textOrArray), null);
   }
 
   // Nếu là chuỗi đơn, kiểm tra cache trước
@@ -200,10 +198,8 @@ async function embedText(textOrArray) {
     throw new AppError('AI_UNAVAILABLE', 'Provider không hỗ trợ phương thức embedText', 503);
   }
 
-  const fallback = getFallbackProvider(provider);
-  const fallbackFn = fallback && typeof fallback.embedText === 'function' ? () => fallback.embedText(query) : null;
-
-  const vector = await executeWithRetry('embedText', () => provider.embedText(query), fallbackFn);
+  // Không fallback chéo provider cho embedding: vector truy vấn phải cùng model với vector sách đã lưu
+  const vector = await executeWithRetry('embedText', () => provider.embedText(query), null);
 
   // Lưu vào cache
   if (Array.isArray(vector) && vector.length > 0) {
