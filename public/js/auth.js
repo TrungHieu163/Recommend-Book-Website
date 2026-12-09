@@ -84,16 +84,39 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // 3. Validate form Đăng ký ở client (kể cả mật khẩu phải có cả chữ cái và chữ số)
+  // 3. Form Đăng ký 2 bước: Bước 1 điền thông tin -> gửi OTP -> Bước 2 nhập mã xác thực 6 số
   const registerForm = document.getElementById('registerForm');
   if (registerForm) {
+    const step1El = document.getElementById('registerStep1');
+    const step2El = document.getElementById('registerStep2');
+    const clientErrorEl = document.getElementById('registerClientError');
     const fullNameInput = document.getElementById('fullName');
     const emailInput = document.getElementById('email');
+    const otpInput = document.getElementById('registerOtp');
+    const otpTargetEmail = document.getElementById('otpTargetEmail');
+    const btnProceedOtp = document.getElementById('btnProceedRegisterOtp');
+    const btnSendOtp = document.getElementById('btnSendRegisterOtp');
+    const btnBackToStep1 = document.getElementById('btnBackToStep1');
+    const otpStatusEl = document.getElementById('registerOtpStatus');
     const passwordInput = document.getElementById('password');
     const confirmPasswordInput = document.getElementById('confirmPassword');
 
-    registerForm.addEventListener('submit', (e) => {
+    let cooldownTimer = null;
+
+    const showClientError = (msg) => {
+      if (!clientErrorEl) return;
+      if (msg) {
+        clientErrorEl.textContent = msg;
+        clientErrorEl.classList.remove('d-none');
+      } else {
+        clientErrorEl.textContent = '';
+        clientErrorEl.classList.add('d-none');
+      }
+    };
+
+    const validateStep1 = () => {
       let isValid = true;
+      showClientError('');
 
       const fullNameVal = fullNameInput ? fullNameInput.value.trim() : '';
       if (fullNameVal.length < 2 || fullNameVal.length > 100) {
@@ -128,9 +151,130 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      if (!isValid) {
+      return isValid;
+    };
+
+    const startResendCooldown = () => {
+      if (!btnSendOtp) return;
+      let left = 30;
+      btnSendOtp.disabled = true;
+      btnSendOtp.textContent = `Gửi lại mã (${left}s)`;
+      clearInterval(cooldownTimer);
+      cooldownTimer = setInterval(() => {
+        left -= 1;
+        if (left <= 0) {
+          clearInterval(cooldownTimer);
+          btnSendOtp.disabled = false;
+          btnSendOtp.textContent = 'Gửi lại mã';
+        } else {
+          btnSendOtp.textContent = `Gửi lại mã (${left}s)`;
+        }
+      }, 1000);
+    };
+
+    const requestRegisterOtp = async (triggerBtn, moveToStep2 = false) => {
+      const emailVal = emailInput ? emailInput.value.trim() : '';
+      if (triggerBtn) triggerBtn.disabled = true;
+      const prevLabel = triggerBtn ? triggerBtn.innerHTML : '';
+      if (triggerBtn) triggerBtn.textContent = 'Đang gửi mã...';
+
+      try {
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+        const res = await fetch('/api/auth/send-register-otp', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+          },
+          body: JSON.stringify({ email: emailVal }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error?.message || data.message || 'Không thể gửi mã xác thực');
+        }
+
+        showClientError('');
+        if (otpTargetEmail) otpTargetEmail.textContent = emailVal;
+        if (otpStatusEl) {
+          otpStatusEl.className = 'alert alert-success py-2 px-3 small mb-3';
+          otpStatusEl.textContent = data.message || `Mã xác thực 6 chữ số đã được gửi tới ${emailVal}.`;
+        }
+
+        if (moveToStep2 && step1El && step2El) {
+          step1El.classList.add('d-none');
+          step2El.classList.remove('d-none');
+        }
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.innerHTML = prevLabel;
+        }
+        startResendCooldown();
+        otpInput?.focus();
+      } catch (err) {
+        if (triggerBtn) {
+          triggerBtn.disabled = false;
+          triggerBtn.innerHTML = prevLabel;
+        }
+        if (moveToStep2) {
+          showClientError(err.message || 'Không thể gửi mã xác thực.');
+        } else if (otpStatusEl) {
+          otpStatusEl.className = 'alert alert-danger py-2 px-3 small mb-3';
+          otpStatusEl.textContent = err.message || 'Không thể gửi lại mã xác thực.';
+        }
+      }
+    };
+
+    if (btnProceedOtp) {
+      btnProceedOtp.addEventListener('click', () => {
+        if (!validateStep1()) return;
+        requestRegisterOtp(btnProceedOtp, true);
+      });
+    }
+
+    if (btnSendOtp) {
+      btnSendOtp.addEventListener('click', () => {
+        requestRegisterOtp(btnSendOtp, false);
+      });
+    }
+
+    if (btnBackToStep1 && step1El && step2El) {
+      btnBackToStep1.addEventListener('click', () => {
+        showClientError('');
+        step2El.classList.add('d-none');
+        step1El.classList.remove('d-none');
+      });
+    }
+
+    registerForm.addEventListener('submit', (e) => {
+      // Nếu đang ở Bước 1 (vd nhấn Enter) -> validate & gửi mã chuyển sang Bước 2 thay vì submit sớm
+      if (step1El && !step1El.classList.contains('d-none')) {
         e.preventDefault();
-        e.stopPropagation();
+        if (validateStep1()) {
+          requestRegisterOtp(btnProceedOtp, true);
+        }
+        return;
+      }
+
+      if (!validateStep1()) {
+        e.preventDefault();
+        if (step1El && step2El) {
+          step2El.classList.add('d-none');
+          step1El.classList.remove('d-none');
+        }
+        return;
+      }
+
+      if (otpInput) {
+        const otpVal = otpInput.value.trim();
+        if (!/^\d{6}$/.test(otpVal)) {
+          otpInput.classList.add('is-invalid');
+          e.preventDefault();
+          e.stopPropagation();
+        } else {
+          otpInput.classList.remove('is-invalid');
+        }
       }
     });
 
@@ -139,6 +283,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     emailInput?.addEventListener('input', () => {
       if (EMAIL_REGEX.test(emailInput.value.trim())) emailInput.classList.remove('is-invalid');
+    });
+    otpInput?.addEventListener('input', () => {
+      if (/^\d{6}$/.test(otpInput.value.trim())) otpInput.classList.remove('is-invalid');
     });
     passwordInput?.addEventListener('input', () => {
       const val = passwordInput.value;
@@ -156,11 +303,30 @@ document.addEventListener('DOMContentLoaded', () => {
   // 4. Validate form Đặt lại mật khẩu ở client
   const resetPasswordForm = document.getElementById('resetPasswordForm');
   if (resetPasswordForm) {
+    const resetEmailInput = document.getElementById('resetEmail');
+    const resetOtpInput = document.getElementById('resetOtp');
     const newPasswordInput = document.getElementById('newPassword');
     const confirmNewPasswordInput = document.getElementById('confirmNewPassword');
 
     resetPasswordForm.addEventListener('submit', (e) => {
       let isValid = true;
+      if (resetEmailInput) {
+        const em = resetEmailInput.value.trim();
+        if (!em || !EMAIL_REGEX.test(em)) {
+          resetEmailInput.classList.add('is-invalid');
+          isValid = false;
+        } else {
+          resetEmailInput.classList.remove('is-invalid');
+        }
+      }
+      if (resetOtpInput) {
+        if (!/^\d{6}$/.test(resetOtpInput.value.trim())) {
+          resetOtpInput.classList.add('is-invalid');
+          isValid = false;
+        } else {
+          resetOtpInput.classList.remove('is-invalid');
+        }
+      }
       const newVal = newPasswordInput ? newPasswordInput.value : '';
       const confirmVal = confirmNewPasswordInput ? confirmNewPasswordInput.value : '';
 
