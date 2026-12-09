@@ -9,6 +9,7 @@ const models = require('../models');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 const escapeLike = require('../utils/escapeLike');
+const accessLogService = require('../services/accessLog.service');
 
 /**
  * GET /api/admin/stats — Thống kê tổng quan cho Dashboard
@@ -251,9 +252,43 @@ const deleteUser = asyncHandler(async (req, res) => {
   });
 });
 
+/**
+ * GET /api/admin/logs — Danh sách nhật ký truy cập (Access Log) kèm thống kê
+ */
+const getAccessLogs = asyncHandler(async (req, res) => {
+  const { q, method, statusGroup, page, limit } = req.query;
+  const result = accessLogService.queryLogs({ q, method, statusGroup, page, limit });
+  return res.json({
+    success: true,
+    ...result,
+  });
+});
+
+/**
+ * GET /api/admin/logs/download — Tải file access.log thô
+ */
+const downloadAccessLogs = asyncHandler(async (req, res) => {
+  const filePath = accessLogService.getLogFilePath();
+  return res.download(filePath, 'access.log');
+});
+
+/**
+ * DELETE /api/admin/logs — Xóa toàn bộ nhật ký truy cập
+ */
+const clearAccessLogs = asyncHandler(async (req, res) => {
+  accessLogService.clearLogs();
+  return res.json({
+    success: true,
+    message: 'Đã xóa toàn bộ nhật ký truy cập',
+  });
+});
+
 module.exports = {
   getStats,
   getUsers,
   updateUser,
   deleteUser,
+  getAccessLogs,
+  downloadAccessLogs,
+  clearAccessLogs,
 };

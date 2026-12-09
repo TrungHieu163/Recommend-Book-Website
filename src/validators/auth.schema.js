@@ -36,6 +36,12 @@ const registerSchema = z
       .max(5, 'Chỉ được chọn tối đa 5 thể loại yêu thích')
       .optional()
       .default([]),
+    otp: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Mã xác thực email phải gồm đúng 6 chữ số')
+      .optional()
+      .or(z.literal('')),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: 'Mật khẩu xác nhận không khớp',
@@ -110,6 +116,29 @@ const resetPasswordSchema = z
     path: ['confirmNewPassword'],
   });
 
+const resetPasswordByOtpSchema = z
+  .object({
+    email: z
+      .string({ error: 'Vui lòng nhập địa chỉ email' })
+      .trim()
+      .email('Định dạng email không hợp lệ')
+      .toLowerCase(),
+    otp: z
+      .string({ error: 'Vui lòng nhập mã xác thực 6 chữ số' })
+      .trim()
+      .regex(/^\d{6}$/, 'Mã xác thực phải gồm đúng 6 chữ số'),
+    newPassword: z
+      .string({ error: 'Vui lòng nhập mật khẩu mới' })
+      .min(8, 'Mật khẩu mới phải có ít nhất 8 ký tự')
+      .max(100, 'Mật khẩu tối đa 100 ký tự')
+      .regex(/^(?=.*[A-Za-z])(?=.*\d)/, 'Mật khẩu mới phải chứa cả chữ và số'),
+    confirmNewPassword: z.string({ error: 'Vui lòng xác nhận mật khẩu mới' }).min(1, 'Vui lòng xác nhận mật khẩu mới'),
+  })
+  .refine((data) => data.newPassword === data.confirmNewPassword, {
+    message: 'Xác nhận mật khẩu mới không khớp',
+    path: ['confirmNewPassword'],
+  });
+
 module.exports = {
   registerSchema,
   loginSchema,
@@ -117,4 +146,5 @@ module.exports = {
   updateProfileSchema,
   forgotPasswordSchema,
   resetPasswordSchema,
+  resetPasswordByOtpSchema,
 };

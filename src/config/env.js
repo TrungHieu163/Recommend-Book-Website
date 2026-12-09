@@ -62,6 +62,17 @@ const env = {
     password: process.env.ADMIN_PASSWORD || 'Admin@123456',
   },
   autoSeed: process.env.AUTO_SEED === 'true',
+
+  // Mail (SMTP thực qua Nodemailer)
+  appBaseUrl: (process.env.APP_BASE_URL || '').replace(/\/+$/, ''),
+  mail: {
+    host: process.env.SMTP_HOST || '',
+    port: parseInt(process.env.SMTP_PORT || '587', 10),
+    secure: process.env.SMTP_SECURE === 'true',
+    user: process.env.SMTP_USER || '',
+    pass: process.env.SMTP_PASS || '',
+    from: process.env.SMTP_FROM || process.env.SMTP_USER || 'BookWeb <no-reply@bookweb.local>',
+  },
 };
 
 // Cảnh báo nếu chạy production mà thiếu biến bảo mật cốt lõi

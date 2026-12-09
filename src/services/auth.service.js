@@ -92,6 +92,11 @@ async function changePassword({ userId, currentPassword, newPassword }) {
     throw new AppError('BAD_REQUEST', 'Mật khẩu hiện tại không đúng', 400);
   }
 
+  const isSameAsOld = await user.comparePassword(newPassword);
+  if (isSameAsOld) {
+    throw new AppError('BAD_REQUEST', 'Mật khẩu mới không được trùng với mật khẩu cũ', 400);
+  }
+
   const passwordHash = await bcrypt.hash(newPassword, 10);
   await user.update({ passwordHash });
 
@@ -137,7 +142,7 @@ async function requestPasswordReset(email) {
     resetTokenExpires: expiresAt,
   });
 
-  return { token: rawToken, expiresAt };
+  return { token: rawToken, expiresAt, fullName: user.fullName };
 }
 
 /**
@@ -154,10 +159,16 @@ async function resetPassword({ token, newPassword }) {
       resetTokenHash: tokenHash,
       resetTokenExpires: { [Op.gt]: new Date() },
     },
+    attributes: { include: ['passwordHash'] },
   });
 
   if (!user) {
     throw new AppError('BAD_REQUEST', 'Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn', 400);
+  }
+
+  const isSameAsOld = await user.comparePassword(newPassword);
+  if (isSameAsOld) {
+    throw new AppError('BAD_REQUEST', 'Mật khẩu mới không được trùng với mật khẩu cũ', 400);
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
@@ -170,6 +181,39 @@ async function resetPassword({ token, newPassword }) {
   return { success: true, message: 'Đặt lại mật khẩu thành công' };
 }
 
+/**
+ * Đặt lại mật khẩu theo email (sau khi đã xác thực mã OTP) — cấm trùng mật khẩu cũ
+ */
+async function resetPasswordByEmail({ email, newPassword }) {
+  const cleanEmail = String(email || '').toLowerCase().trim();
+  const user = await models.User.scope('withPassword').findOne({
+    where: { email: cleanEmail },
+  });
+
+  if (!user) {
+    throw new AppError('BAD_REQUEST', 'Không tìm thấy tài khoản tương ứng với email này', 400);
+  }
+
+  const isSameAsOld = await user.comparePassword(newPassword);
+  if (isSameAsOld) {
+    throw new AppError('BAD_REQUEST', 'Mật khẩu mới không được trùng với mật khẩu cũ', 400);
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await user.update({
+    passwordHash,
+    resetTokenHash: null,
+    resetTokenExpires: null,
+  });
+
+  return { success: true, message: 'Đặt lại mật khẩu thành công' };
+}
+
+async function findUserByEmail(email) {
+  const cleanEmail = String(email || '').toLowerCase().trim();
+  return models.User.findOne({ where: { email: cleanEmail } });
+}
+
 module.exports = {
   register,
   login,
@@ -178,4 +222,6 @@ module.exports = {
   updateProfile,
   requestPasswordReset,
   resetPassword,
+  resetPasswordByEmail,
+  findUserByEmail,
 };

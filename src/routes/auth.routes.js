@@ -7,9 +7,12 @@
 const express = require('express');
 const authController = require('../controllers/auth.controller');
 const validate = require('../middlewares/validate');
-const { registerSchema, loginSchema } = require('../validators/auth.schema');
+const { registerSchema, loginSchema, forgotPasswordSchema } = require('../validators/auth.schema');
 
 const router = express.Router();
+
+// POST /api/auth/send-register-otp — Gửi mã xác thực 6 số qua email trước khi đăng ký
+router.post('/send-register-otp', validate(forgotPasswordSchema, 'body'), authController.apiSendRegisterOtp);
 
 // POST /api/auth/register — Đăng ký tài khoản mới
 router.post('/register', validate(registerSchema, 'body'), authController.apiRegister);

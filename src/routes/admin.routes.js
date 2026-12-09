@@ -24,4 +24,13 @@ router.patch('/users/:id', adminController.updateUser);
 // DELETE /api/admin/users/:id — Xóa người dùng
 router.delete('/users/:id', adminController.deleteUser);
 
+// GET /api/admin/logs — Xem nhật ký truy cập (Access Log)
+router.get('/logs', adminController.getAccessLogs);
+
+// GET /api/admin/logs/download — Tải file access.log
+router.get('/logs/download', adminController.downloadAccessLogs);
+
+// DELETE /api/admin/logs — Xóa nhật ký truy cập
+router.delete('/logs', adminController.clearAccessLogs);
+
 module.exports = router;

@@ -25,6 +25,7 @@ const adminApiRoutes = require('./routes/admin.routes');
 const reviewRoutes = require('./routes/review.routes');
 const models = require('./models');
 const env = require('./config/env');
+const accessLogService = require('./services/accessLog.service');
 
 const app = express();
 
@@ -53,6 +54,7 @@ app.set('view engine', 'ejs');
 app.use(sessionMiddleware);
 app.use(csrfMiddleware);
 app.use(attachUser);
+app.use(accessLogService.createAccessLogMiddleware({ isTest: env.isTest }));
 
 // Biến locals mặc định cho view EJS
 app.use(async (req, res, next) => {
