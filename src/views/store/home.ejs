@@ -1,128 +1,133 @@
 <%# Trang khám phá sách (F14 - A sở hữu) %>
-<div class="store-page pb-5">
-  <!-- Editorial Hero -->
-  <section class="editorial-hero mb-4">
-    <div class="row align-items-center position-relative" style="z-index: 1;">
-      <div class="col-lg-9">
-        <div class="editorial-eyebrow">
-          <i class="bi bi-bookmark-fill"></i>
-          <span>Thư viện trực tuyến & Gợi ý đọc sách</span>
-        </div>
-        <h1 class="editorial-hero-title">Khám phá kho sách thông minh với AI</h1>
-        <p class="editorial-hero-subtitle">
-          Tìm theo tên sách, tác giả, thể loại hoặc miêu tả tâm trạng, chủ đề bạn đang muốn đọc. BookWeb giúp bạn chọn đúng cuốn sách và kết nối tới các nhà sách uy tín.
-        </p>
-
-        <!-- Ô Tìm kiếm liền khối -->
-        <div class="editorial-search-bar">
-          <div class="input-group">
-            <span class="input-group-text bg-transparent border-0 pe-1">
-              <i class="bi bi-search text-muted"></i>
-            </span>
-            <input type="text" id="storeSearchInput" class="form-control py-2" placeholder="Ví dụ: sách chữa lành, trinh thám Nhật Bản, lập trình cho người mới..." autocomplete="off">
-            <button class="btn btn-link text-muted text-decoration-none d-none px-2" type="button" id="storeSearchClearBtn" title="Xóa từ khóa">&times;</button>
-            <button class="btn btn-primary" type="button" id="storeSearchBtn">Tìm sách</button>
+  <div class="store-page pb-5">
+    <!-- Editorial Hero -->
+    <section class="editorial-hero mb-4">
+      <div class="row align-items-center position-relative" style="z-index: 1;">
+        <div class="col-lg-9">
+          <div class="editorial-eyebrow">
+            <i class="bi bi-bookmark-fill"></i>
+            <span>Thư viện trực tuyến & Gợi ý đọc sách</span>
           </div>
-        </div>
+          <h1 class="editorial-hero-title">Khám phá kho sách thông minh với AI</h1>
+          <p class="editorial-hero-subtitle">
+            Tìm theo tên sách, tác giả, thể loại hoặc miêu tả tâm trạng, chủ đề bạn đang muốn đọc. BookWeb giúp bạn chọn
+            đúng cuốn sách và kết nối tới các nhà sách uy tín.
+          </p>
 
-        <!-- Công tắc Tìm kiếm bằng AI -->
-        <div class="ai-toggle-bar">
-          <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
-            <input class="form-check-input mt-0" type="checkbox" role="switch" id="smartSearchSwitch">
-            <label class="form-check-label text-dark fw-semibold" for="smartSearchSwitch">
-              Tìm kiếm bằng AI
-            </label>
+          <!-- Ô Tìm kiếm liền khối -->
+          <div class="editorial-search-bar">
+            <div class="input-group">
+              <span class="input-group-text bg-transparent border-0 pe-1">
+                <i class="bi bi-search text-muted"></i>
+              </span>
+              <input type="text" id="storeSearchInput" class="form-control py-2"
+                placeholder="Ví dụ: sách chữa lành, trinh thám Nhật Bản, lập trình cho người mới..." autocomplete="off">
+              <button class="btn btn-link text-muted text-decoration-none d-none px-2" type="button"
+                id="storeSearchClearBtn" title="Xóa từ khóa">&times;</button>
+              <button class="btn btn-primary" type="button" id="storeSearchBtn">Tìm sách</button>
+            </div>
           </div>
-        </div>
 
-        <!-- Dòng hiển thị Hiểu truy vấn AI -->
-        <div id="aiQueryInterpretation" class="ai-interpretation-banner mt-3 d-none" role="alert">
-          <i class="bi bi-compass me-1 text-primary"></i>
-          <span id="aiQueryText">AI hiểu truy vấn: ...</span>
+          <!-- Công tắc Tìm kiếm bằng AI -->
+          <div class="ai-toggle-bar">
+            <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+              <input class="form-check-input mt-0" type="checkbox" role="switch" id="smartSearchSwitch">
+              <label class="form-check-label text-dark fw-semibold" for="smartSearchSwitch">
+                Tìm kiếm thông minh
+              </label>
+            </div>
+          </div>
+
+          <!-- Dòng hiển thị Hiểu truy vấn AI -->
+          <div id="aiQueryInterpretation" class="ai-interpretation-banner mt-3 d-none" role="alert">
+            <i class="bi bi-compass me-1 text-primary"></i>
+            <span id="aiQueryText">AI hiểu truy vấn: ...</span>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- Thanh lọc thể loại -->
-  <div class="mb-4">
-    <div class="d-flex align-items-center justify-content-between mb-2">
-      <span class="text-uppercase fw-semibold" style="font-size: 0.72rem; letter-spacing: 0.08em; color: var(--bw-ink-subtle);">
-        Danh mục thể loại
-      </span>
+    <!-- Thanh lọc thể loại -->
+    <div class="mb-4">
+      <div class="d-flex align-items-center justify-content-between mb-2">
+        <span class="text-uppercase fw-semibold"
+          style="font-size: 0.72rem; letter-spacing: 0.08em; color: var(--bw-ink-subtle);">
+          Danh mục thể loại
+        </span>
+      </div>
+      <div class="d-flex flex-wrap gap-2" id="genreChipsContainer">
+        <button type="button" class="btn btn-sm btn-primary rounded-pill genre-chip active" data-type="">
+          Tất cả
+        </button>
+        <div class="spinner-border spinner-border-sm text-secondary" id="genreChipsLoading" role="status"></div>
+      </div>
     </div>
-    <div class="d-flex flex-wrap gap-2" id="genreChipsContainer">
-      <button type="button" class="btn btn-sm btn-primary rounded-pill genre-chip active" data-type="">
-        Tất cả
-      </button>
-      <div class="spinner-border spinner-border-sm text-secondary" id="genreChipsLoading" role="status"></div>
-    </div>
+
+    <!-- Khối DÀNH CHO BẠN -->
+    <section class="editorial-section-box mb-5" id="forYouSection">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+          <h2 class="editorial-section-title mb-1">Dành cho bạn</h2>
+          <p class="small text-muted mb-0">Gợi ý chọn lọc dựa trên xu hướng đọc và thể loại bạn quan tâm</p>
+        </div>
+        <span class="ai-mode-pill">Đề xuất</span>
+      </div>
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3" id="forYouGrid">
+        <div class="col-12 text-center py-4 text-muted small">
+          <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+          <span>Đang nạp gợi ý sách...</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Danh mục khám phá chính -->
+    <section>
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 pb-3 border-bottom">
+        <div>
+          <h2 class="editorial-section-title mb-1">Kho sách khám phá</h2>
+          <small class="text-muted" id="storeResultsCount">Đang tải danh sách sách...</small>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <label for="storeSortSelect" class="small text-muted text-nowrap mb-0">Sắp xếp</label>
+          <select class="form-select form-select-sm bg-white" id="storeSortSelect"
+            style="min-width: 175px; border-radius: 10px;">
+            <option value="-createDate" selected>Mới nhất</option>
+            <option value="createDate">Cũ nhất</option>
+            <option value="productName">Tên sách: A &rarr; Z</option>
+            <option value="-productName">Tên sách: Z &rarr; A</option>
+            <option value="-publishYear">Năm XB: Mới nhất</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Trạng thái Đang tải -->
+      <div id="storeLoadingState" class="text-center py-5">
+        <div class="spinner-border text-primary mb-2" role="status" style="width: 2.5rem; height: 2.5rem;"></div>
+        <div class="text-muted small">Đang tải danh sách sách...</div>
+      </div>
+
+      <!-- Trạng thái Rỗng -->
+      <div id="storeEmptyState" class="text-center py-5 d-none bg-white rounded-4 border p-5 my-3">
+        <i class="bi bi-journal-x display-5 text-muted mb-3 d-block"></i>
+        <h5 class="font-serif fw-bold">Không tìm thấy cuốn sách nào</h5>
+        <p class="text-muted small mb-3">Hãy thử diễn đạt lại từ khóa hoặc bỏ chọn bộ lọc thể loại.</p>
+        <button type="button" class="btn btn-outline-primary btn-sm px-3 rounded-pill" id="btnResetStoreFilters">
+          <i class="bi bi-arrow-clockwise me-1"></i>Đặt lại bộ lọc
+        </button>
+      </div>
+
+      <!-- Lưới hiển thị sách chính -->
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 d-none" id="storeBooksGrid"></div>
+
+      <!-- Thanh phân trang -->
+      <div class="d-flex justify-content-center mt-5">
+        <nav aria-label="Phân trang sách">
+          <ul class="pagination pagination-sm" id="storePaginationNav"></ul>
+        </nav>
+      </div>
+    </section>
   </div>
 
-  <!-- Khối DÀNH CHO BẠN -->
-  <section class="editorial-section-box mb-5" id="forYouSection">
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
-      <div>
-        <h2 class="editorial-section-title mb-1">Dành cho bạn</h2>
-        <p class="small text-muted mb-0">Gợi ý chọn lọc dựa trên xu hướng đọc và thể loại bạn quan tâm</p>
-      </div>
-      <span class="ai-mode-pill">Đề xuất</span>
-    </div>
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-3" id="forYouGrid">
-      <div class="col-12 text-center py-4 text-muted small">
-        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
-        <span>Đang nạp gợi ý sách...</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- Danh mục khám phá chính -->
-  <section>
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 pb-3 border-bottom">
-      <div>
-        <h2 class="editorial-section-title mb-1">Kho sách khám phá</h2>
-        <small class="text-muted" id="storeResultsCount">Đang tải danh sách sách...</small>
-      </div>
-
-      <div class="d-flex align-items-center gap-2">
-        <label for="storeSortSelect" class="small text-muted text-nowrap mb-0">Sắp xếp</label>
-        <select class="form-select form-select-sm bg-white" id="storeSortSelect" style="min-width: 175px; border-radius: 10px;">
-          <option value="-createDate" selected>Mới nhất</option>
-          <option value="createDate">Cũ nhất</option>
-          <option value="productName">Tên sách: A &rarr; Z</option>
-          <option value="-productName">Tên sách: Z &rarr; A</option>
-          <option value="-publishYear">Năm XB: Mới nhất</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- Trạng thái Đang tải -->
-    <div id="storeLoadingState" class="text-center py-5">
-      <div class="spinner-border text-primary mb-2" role="status" style="width: 2.5rem; height: 2.5rem;"></div>
-      <div class="text-muted small">Đang tải danh sách sách...</div>
-    </div>
-
-    <!-- Trạng thái Rỗng -->
-    <div id="storeEmptyState" class="text-center py-5 d-none bg-white rounded-4 border p-5 my-3">
-      <i class="bi bi-journal-x display-5 text-muted mb-3 d-block"></i>
-      <h5 class="font-serif fw-bold">Không tìm thấy cuốn sách nào</h5>
-      <p class="text-muted small mb-3">Hãy thử diễn đạt lại từ khóa hoặc bỏ chọn bộ lọc thể loại.</p>
-      <button type="button" class="btn btn-outline-primary btn-sm px-3 rounded-pill" id="btnResetStoreFilters">
-        <i class="bi bi-arrow-clockwise me-1"></i>Đặt lại bộ lọc
-      </button>
-    </div>
-
-    <!-- Lưới hiển thị sách chính -->
-    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4 d-none" id="storeBooksGrid"></div>
-
-    <!-- Thanh phân trang -->
-    <div class="d-flex justify-content-center mt-5">
-      <nav aria-label="Phân trang sách">
-        <ul class="pagination pagination-sm" id="storePaginationNav"></ul>
-      </nav>
-    </div>
-  </section>
-</div>
-
-<!-- Script điều khiển khu khám phá F14 (A sở hữu) -->
-<script src="/js/store.js"></script>
+  <!-- Script điều khiển khu khám phá F14 (A sở hữu) -->
+  <script src="/js/store.js"></script>

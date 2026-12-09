@@ -1,0 +1,148 @@
+<%# Trang xem nhật ký truy cập (Access Log kiểu GoAccess - Admin) %>
+<div class="admin-logs-page pb-5">
+  <!-- Breadcrumb -->
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="/" class="text-decoration-none">Trang chủ</a></li>
+      <li class="breadcrumb-item"><a href="/admin" class="text-decoration-none">Bảng điều khiển</a></li>
+      <li class="breadcrumb-item active" aria-current="page">Nhật ký truy cập</li>
+    </ol>
+  </nav>
+
+  <!-- Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+      <h1 class="editorial-section-title fs-3 mb-1">Nhật ký truy cập (Access Log)</h1>
+      <p class="text-muted small mb-0">Theo dõi lượt truy cập HTTP, thời gian phản hồi, mã trạng thái và các đường dẫn phổ biến</p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <div class="form-check form-switch mb-0 me-2">
+        <input class="form-check-input" type="checkbox" role="switch" id="autoRefreshLogsSwitch">
+        <label class="form-check-label small text-muted" for="autoRefreshLogsSwitch">Tự làm mới (5s)</label>
+      </div>
+      <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" id="btnRefreshLogs">
+        <i class="bi bi-arrow-clockwise me-1"></i>Làm mới
+      </button>
+      <a href="/api/admin/logs/download" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+        <i class="bi bi-download me-1"></i>Tải access.log
+      </a>
+      <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3" id="btnClearLogs">
+        <i class="bi bi-trash me-1"></i>Xóa log
+      </button>
+    </div>
+  </div>
+
+  <!-- 4 KPI Cards kiểu GoAccess -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+      <div class="card border rounded-4 h-100 bg-white">
+        <div class="card-body p-3">
+          <div class="text-muted text-uppercase fw-semibold" style="font-size: 0.7rem; letter-spacing: 0.06em;">Tổng lượt truy cập</div>
+          <div class="fs-3 fw-bold mt-1" id="logStatTotal">—</div>
+          <div class="small text-muted mt-1" id="logStatBuckets">2xx: — &bull; 3xx: —</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card border rounded-4 h-100 bg-white">
+        <div class="card-body p-3">
+          <div class="text-muted text-uppercase fw-semibold" style="font-size: 0.7rem; letter-spacing: 0.06em;">Lỗi 4xx / 5xx</div>
+          <div class="fs-3 fw-bold text-danger mt-1" id="logStatErrors">—</div>
+          <div class="small text-muted mt-1" id="logStatErrorBuckets">4xx: — &bull; 5xx: —</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card border rounded-4 h-100 bg-white">
+        <div class="card-body p-3">
+          <div class="text-muted text-uppercase fw-semibold" style="font-size: 0.7rem; letter-spacing: 0.06em;">Phản hồi trung bình</div>
+          <div class="fs-3 fw-bold mt-1" id="logStatAvgMs">—</div>
+          <div class="small text-muted mt-1">Độ trễ xử lý máy chủ</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="card border rounded-4 h-100 bg-white">
+        <div class="card-body p-3">
+          <div class="text-muted text-uppercase fw-semibold" style="font-size: 0.7rem; letter-spacing: 0.06em;">IP duy nhất</div>
+          <div class="fs-3 fw-bold mt-1" id="logStatIps">—</div>
+          <div class="small text-muted mt-1">Trong bộ đệm gần nhất</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top đường dẫn truy cập nhiều nhất -->
+  <div class="card border rounded-4 bg-white mb-4">
+    <div class="card-body p-3 p-md-4">
+      <h6 class="font-serif fw-bold mb-3">Đường dẫn truy cập nhiều nhất</h6>
+      <div id="logTopPaths" class="d-flex flex-column gap-2 small text-muted">
+        Đang tải thống kê...
+      </div>
+    </div>
+  </div>
+
+  <!-- Bộ lọc & Bảng nhật ký -->
+  <div class="card border rounded-4 bg-white overflow-hidden">
+    <div class="card-body p-3 border-bottom" style="background: var(--bw-bg);">
+      <div class="row g-2 align-items-center">
+        <div class="col-md-5">
+          <div class="input-group input-group-sm">
+            <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+            <input type="text" class="form-control" id="logSearchInput" placeholder="Lọc theo đường dẫn, IP, email, trình duyệt...">
+          </div>
+        </div>
+        <div class="col-6 col-md-3">
+          <select class="form-select form-select-sm" id="logMethodFilter">
+            <option value="">Tất cả Method</option>
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="PATCH">PATCH</option>
+            <option value="DELETE">DELETE</option>
+          </select>
+        </div>
+        <div class="col-6 col-md-2">
+          <select class="form-select form-select-sm" id="logStatusFilter">
+            <option value="">Mọi Status</option>
+            <option value="2xx">2xx (OK)</option>
+            <option value="3xx">3xx (Redirect)</option>
+            <option value="4xx">4xx (Client Err)</option>
+            <option value="5xx">5xx (Server Err)</option>
+          </select>
+        </div>
+        <div class="col-md-2 text-md-end small text-muted" id="logFilterCount">0 bản ghi</div>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0 small">
+        <thead class="table-light">
+          <tr>
+            <th style="width: 165px;">Thời gian</th>
+            <th style="width: 85px;">Method</th>
+            <th>Đường dẫn</th>
+            <th style="width: 85px;">Status</th>
+            <th style="width: 95px;">Thời gian</th>
+            <th style="width: 120px;">IP</th>
+            <th style="width: 160px;">Người dùng</th>
+            <th style="width: 100px;">Trình duyệt</th>
+          </tr>
+        </thead>
+        <tbody id="accessLogsTableBody">
+          <tr>
+            <td colspan="8" class="text-center py-4 text-muted">Đang tải nhật ký truy cập...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card-footer bg-white d-flex justify-content-center py-3">
+      <nav aria-label="Phân trang log">
+        <ul class="pagination pagination-sm mb-0" id="logsPaginationNav"></ul>
+      </nav>
+    </div>
+  </div>
+</div>
+
+<script src="/js/admin.logs.js"></script>

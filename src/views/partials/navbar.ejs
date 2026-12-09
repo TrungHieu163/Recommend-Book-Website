@@ -22,7 +22,7 @@
         </li>
         <% if (typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin') { %>
         <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle <%= typeof activeNav !== 'undefined' && (activeNav === 'admin-dashboard' || activeNav === 'admin-books' || activeNav === 'admin-contacts' || activeNav === 'admin-users') ? 'active fw-semibold' : '' %>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <a class="nav-link dropdown-toggle <%= typeof activeNav !== 'undefined' && (activeNav === 'admin-dashboard' || activeNav === 'admin-books' || activeNav === 'admin-contacts' || activeNav === 'admin-users' || activeNav === 'admin-logs') ? 'active fw-semibold' : '' %>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
             Quản trị
           </a>
           <ul class="dropdown-menu">
@@ -31,6 +31,7 @@
             <li><a class="dropdown-item" href="/admin/books"><i class="bi bi-table me-2 text-muted"></i>Quản lý sách</a></li>
             <li><a class="dropdown-item" href="/admin/users"><i class="bi bi-people me-2 text-muted"></i>Quản lý người dùng</a></li>
             <li><a class="dropdown-item" href="/admin/contacts"><i class="bi bi-chat-left-dots me-2 text-muted"></i>Quản lý liên hệ</a></li>
+            <li><a class="dropdown-item" href="/admin/logs"><i class="bi bi-journal-code me-2 text-muted"></i>Nhật ký truy cập (Log)</a></li>
           </ul>
         </li>
         <% } %>

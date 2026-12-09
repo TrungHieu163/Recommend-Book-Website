@@ -32,3 +32,6 @@ dist/
 
 # Embedding cache
 embedding-cache.json
+
+# Access logs
+logs/

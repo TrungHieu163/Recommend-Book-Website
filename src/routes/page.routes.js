@@ -57,4 +57,12 @@ router.get('/admin/users', (req, res) => {
   });
 });
 
+// Trang xem nhật ký truy cập (Access Log)
+router.get('/admin/logs', (req, res) => {
+  res.render('admin/logs', {
+    title: 'Nhật ký truy cập (Access Log)',
+    activeNav: 'admin-logs',
+  });
+});
+
 module.exports = router;
