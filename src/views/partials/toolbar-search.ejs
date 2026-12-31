@@ -1,11 +1,21 @@
-<%# toolbar-search.ejs — Do [B] phát triển (Stub tạm thời) %>
-<div class="col-md-5 d-flex gap-2" id="toolbarSearchArea">
-  <div class="input-group">
+<%# toolbar-search.ejs — Tìm kiếm, lọc thể loại và sắp xếp %>
+<div class="col-lg-6 d-flex flex-wrap flex-sm-nowrap gap-2" id="toolbarSearchArea">
+  <div class="input-group flex-grow-1">
     <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
     <input type="text" id="searchInput" class="form-control border-start-0" placeholder="Tìm tên, tác giả, mô tả, mã..." autocomplete="off">
     <button class="btn btn-outline-secondary d-none" type="button" id="searchClearBtn">&times;</button>
   </div>
-  <select id="typeFilter" class="form-select" style="max-width: 170px;">
+  <select id="typeFilter" class="form-select" style="max-width: 160px;" aria-label="Lọc theo thể loại">
     <option value="">Tất cả thể loại</option>
+  </select>
+  <select id="sortSelect" class="form-select" style="max-width: 175px;" aria-label="Sắp xếp sách">
+    <option value="-createDate" selected>Mới nhất</option>
+    <option value="createDate">Cũ nhất</option>
+    <option value="productId">Mã sách: Tăng dần</option>
+    <option value="-productId">Mã sách: Giảm dần</option>
+    <option value="productName">Tên sách: A &rarr; Z</option>
+    <option value="-productName">Tên sách: Z &rarr; A</option>
+    <option value="-publishYear">Năm XB: Mới nhất</option>
+    <option value="publishYear">Năm XB: Cũ nhất</option>
   </select>
 </div>

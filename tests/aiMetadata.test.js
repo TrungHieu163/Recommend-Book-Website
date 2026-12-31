@@ -9,6 +9,7 @@ const AppError = require('../src/utils/AppError');
 
 describe('AI-6: Metadata Suggestion Service & API (Task của [A])', () => {
   beforeAll(async () => {
+    await models.sequelize.sync();
     // Đảm bảo có thể loại 'Kỹ năng sống' trong DB nếu chưa có
     await models.Book.findOrCreate({
       where: { productId: 'BK99990' },

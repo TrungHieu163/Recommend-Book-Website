@@ -63,18 +63,22 @@ services:
     container_name: book_ai_store_app
     env_file: .env
     environment:
-      # Ghi đè để trỏ tới mạng nội bộ docker
+      # Ghi đè để trỏ tới mạng nội bộ docker & Ollama đang chạy trên máy chủ Windows
       DB_HOST: db
       DB_PORT: "3306"
       MEILI_HOST: http://meilisearch:7700
-      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_HOST: ${DOCKER_OLLAMA_HOST:-http://host.docker.internal:11434}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "3000:3000"
     depends_on:
       db:
         condition: service_healthy
+      meilisearch:
+        condition: service_started
     volumes:
-      - uploads_data:/app/public/uploads/books
+      - ./public/uploads/books:/app/public/uploads/books
     restart: unless-stopped
 
 volumes:

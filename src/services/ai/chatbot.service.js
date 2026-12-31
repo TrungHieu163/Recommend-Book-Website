@@ -11,6 +11,8 @@ const SearchService = require('../search');
 const models = require('../../models');
 const { Op } = require('sequelize');
 const AppError = require('../../utils/AppError');
+const escapeLike = require('../../utils/escapeLike');
+const { getEditionDedupeKey, normalizeForSearch } = require('../../utils/bookText');
 
 const SYSTEM_PROMPT = `Bạn là trợ lý tư vấn sách của BookWeb. Hệ thống CHỈ tư vấn, tìm kiếm và gợi ý sách có trong kho của BookWeb, KHÔNG bán sách và KHÔNG trả lời các chủ đề ngoài sách.
 
@@ -40,28 +42,69 @@ const FOLLOW_UP_PATTERNS =
 const TOPIC_SWITCH_PATTERNS =
   /(?:^|\s)(?:đổi\s+sang|chuyển\s+(?:sang|qua)|thôi\s+(?:đổi|tìm|chuyển|gợi\s+ý)|sang\s+(?:sách|truyện|thể\s+loại)|vậy\s+còn|thế\s+còn)(?=\s|$)/i;
 
+// Chỉ khớp đúng tên 10 danh mục chính (KHÔNG đưa từ khóa chủ đề con như "lập trình", "trẻ em", "tiểu thuyết" vào đây
+// để tránh cắt mất từ khóa quan trọng khỏi câu truy vấn hoặc lọc cứng sai danh mục)
 const EXPLICIT_CATEGORY_PATTERNS = [
   { type: 'Truyện tranh', regex: /(?:^|\s)(?:truyện\s+tranh|manga|comic)(?=\s|$)/i },
-  { type: 'Văn học', regex: /(?:^|\s)(?:văn\s+học|tiểu\s+thuyết)(?=\s|$)/i },
-  { type: 'Thiếu nhi', regex: /(?:^|\s)(?:thiếu\s+nhi|trẻ\s+em)(?=\s|$)/i },
+  { type: 'Văn học', regex: /(?:^|\s)(?:văn\s+học)(?=\s|$)/i },
+  { type: 'Thiếu nhi', regex: /(?:^|\s)(?:thiếu\s+nhi)(?=\s|$)/i },
   { type: 'Kỹ năng sống', regex: /(?:^|\s)(?:kỹ\s+năng\s+sống)(?=\s|$)/i },
-  { type: 'Tâm lý', regex: /(?:^|\s)(?:tâm\s+lý)(?=\s|$)/i },
-  { type: 'Kinh tế', regex: /(?:^|\s)(?:kinh\s+tế|kinh\s+doanh)(?=\s|$)/i },
-  { type: 'Công nghệ', regex: /(?:^|\s)(?:công\s+nghệ|lập\s+trình)(?=\s|$)/i },
-  { type: 'Khoa học', regex: /(?:^|\s)(?:khoa\s+học)(?=\s|$)/i },
-  { type: 'Lịch sử', regex: /(?:^|\s)(?:lịch\s+sử)(?=\s|$)/i },
+  { type: 'Tâm lý', regex: /(?:^|\s)(?:tâm\s+lý)(?!\s+học\s+về\s+tiền|\s+thị\s+trường|\s+trẻ\s+em)(?=\s|$)/i },
+  { type: 'Kinh tế', regex: /(?:^|\s)(?:kinh\s+tế)(?=\s|$)/i },
+  { type: 'Công nghệ', regex: /(?:^|\s)(?:công\s+nghệ)(?=\s|$)/i },
+  { type: 'Khoa học', regex: /(?:^|\s)(?:khoa\s+học)(?!\s+viễn\s+tưởng|\s+thiếu\s+nhi|\s+máy\s+tính|\s+dữ\s+liệu)(?=\s|$)/i },
+  { type: 'Lịch sử', regex: /(?:^|\s)(?:lịch\s+sử)(?!\s+thế\s+giới\s+vô\s+hình|\s+khẩn\s+hoang)(?=\s|$)/i },
   { type: 'Ngoại ngữ', regex: /(?:^|\s)(?:ngoại\s+ngữ)(?=\s|$)/i },
 ];
 
+// Mẫu câu hỏi tra cứu đích danh một cuốn sách cụ thể ("Sách X nói về gì?", "Sách X có trong kho không?") -> không khóa cứng productType
+const SPECIFIC_BOOK_INQUIRY_REGEX =
+  /\b(?:nói\s+về\s+(?:nội\s+dung\s+)?gì|nội\s+dung\s+là\s+gì|có\s+trong\s+kho\s+không|có\s+không\??$|thuộc\s+thể\s+loại\s+(?:gì|nào)|của\s+tác\s+giả\s+nào|ai\s+viết|tóm\s+tắt\s+cuốn)\b/i;
+
 function detectExplicitCategory(query) {
-  const q = String(query || '');
+  const raw = String(query || '');
+  // Nếu người dùng đang hỏi thông tin về một cuốn sách cụ thể ("Sách X nói về gì?", "X có không?"),
+  // không lọc cứng productType để tránh loại mất sách có tên chứa từ giao thoa thể loại
+  if (SPECIFIC_BOOK_INQUIRY_REGEX.test(raw)) {
+    return { productType: undefined, strippedQuery: '' };
+  }
+
+  // Bắt buộc tách bỏ mệnh đề phủ định trước khi nhận diện thể loại (tránh "sách lịch sử không phải truyện tranh" bị bắt nhầm thành "Truyện tranh")
+  const negInfo =
+    typeof smartSearch.parseQueryNegations === 'function'
+      ? smartSearch.parseQueryNegations(raw)
+      : { positiveQuery: raw, excludedGenres: [] };
+  const positiveText = String(negInfo.positiveQuery || '');
+  const excludedSet = new Set(negInfo.excludedGenres || []);
+
+  const matches = [];
   for (const entry of EXPLICIT_CATEGORY_PATTERNS) {
-    if (entry.regex.test(q)) {
-      const stripped = q.replace(new RegExp(entry.regex.source, 'gi'), ' ').replace(/\s+/g, ' ').trim();
-      return { productType: entry.type, strippedQuery: stripped };
+    if (excludedSet.has(entry.type)) continue;
+    const m = entry.regex.exec(positiveText);
+    if (m) {
+      matches.push({ entry, index: m.index });
     }
   }
-  return { productType: undefined, strippedQuery: '' };
+
+  if (matches.length === 0) {
+    return { productType: undefined, strippedQuery: '' };
+  }
+
+  // Nếu người dùng nêu nhiều thể loại song song ("sách lịch sử hoặc văn học", "sách tâm lý và kỹ năng sống"),
+  // không ép cứng 1 productType duy nhất mà để smartSearch kết hợp đa thể loại
+  if (matches.length >= 2 && /\b(?:hoặc|hay|và|cùng)\b|,/i.test(positiveText)) {
+    return { productType: undefined, strippedQuery: '' };
+  }
+
+  // Ưu tiên danh mục xuất hiện đầu tiên làm danh từ chính (vd: "truyện tranh lịch sử" -> "Truyện tranh", còn "sách lịch sử" -> "Lịch sử")
+  matches.sort((a, b) => a.index - b.index);
+  const chosen = matches[0].entry;
+  const stripped = positiveText
+    .replace(new RegExp(chosen.regex.source, 'gi'), ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return { productType: chosen.type, strippedQuery: stripped };
 }
 
 function isOffTopicRequest(text) {
@@ -108,6 +151,8 @@ function extractPreviouslySuggested(history) {
       if (titleMatch && titleMatch[1]) {
         const norm = normalizeTitle(titleMatch[1]);
         if (norm.length >= 2) excludedTitles.add(norm);
+        const editionKey = getEditionDedupeKey(titleMatch[1]);
+        if (editionKey && editionKey.length >= 2) excludedTitles.add(editionKey);
       }
     }
   }
@@ -168,15 +213,25 @@ function buildRetrievalQuery(cleanMessage, history) {
     return cleanMessage;
   }
 
+  const currentNegInfo =
+    typeof smartSearch.parseQueryNegations === 'function'
+      ? smartSearch.parseQueryNegations(cleanMessage)
+      : { positiveQuery: cleanMessage, excludedGenres: [], excludedTags: [] };
+  const hasNegation =
+    (currentNegInfo.excludedGenres && currentNegInfo.excludedGenres.length > 0) ||
+    (currentNegInfo.excludedTags && currentNegInfo.excludedTags.length > 0);
   const currentExplicitCategory = detectExplicitCategory(cleanMessage).productType;
-  const strippedCurrent = stripFollowUpFillers(cleanMessage);
+  const strippedPositiveCurrent = stripFollowUpFillers(
+    currentNegInfo.positiveQuery.replace(/\b(?:nhưng|mà)\b/gi, ' '),
+  );
+  const strippedCurrent = hasNegation ? strippedPositiveCurrent : stripFollowUpFillers(cleanMessage);
   const hasFollowUpWord = FOLLOW_UP_PATTERNS.test(cleanMessage);
 
   if (currentExplicitCategory && strippedCurrent.length >= 2) {
     return cleanMessage;
   }
 
-  // Chỉ coi là câu hỏi nối tiếp khi có từ nối tiếp ("thêm", "nữa", "khác", "đó"...) hoặc câu quá cụt không có chủ đề riêng (vd: "4 cuốn")
+  // Chỉ coi là câu hỏi nối tiếp khi có từ nối tiếp ("thêm", "nữa", "khác", "đó"...) hoặc câu quá cụt không có chủ đề dương riêng (vd: "4 cuốn", "không lấy truyện tranh nhé")
   if (!hasFollowUpWord && strippedCurrent.length >= 2) {
     return cleanMessage;
   }
@@ -211,12 +266,15 @@ function buildRetrievalQuery(cleanMessage, history) {
 
   if (strippedCurrent.length >= 2) {
     if (lastSubstantiveTopic && hasFollowUpWord && strippedCurrent.length < 15) {
-      return `${lastSubstantiveTopic} ${strippedCurrent}`.trim().slice(0, 250);
+      return `${lastSubstantiveTopic} ${cleanMessage}`.trim().slice(0, 250);
     }
     return cleanMessage;
   }
 
   if (lastSubstantiveTopic) {
+    if (hasNegation) {
+      return `${lastSubstantiveTopic} ${cleanMessage}`.trim().slice(0, 250);
+    }
     return lastSubstantiveTopic.slice(0, 250);
   }
 
@@ -324,14 +382,48 @@ class ChatbotService {
     const targetCount = requestedCount || 4;
     const retrievalQuery = buildRetrievalQuery(cleanMessage, priorHistory);
     const searchLimit = Math.min(40, Math.max(12, excludedIds.size + targetCount + 6));
+
+    // Tách mệnh đề phủ định trên cả tin nhắn hiện tại lẫn câu truy xuất nối tiếp để bảo toàn tuyệt đối điều kiện loại trừ
+    const currNeg =
+      typeof smartSearch.parseQueryNegations === 'function'
+        ? smartSearch.parseQueryNegations(cleanMessage)
+        : { positiveQuery: cleanMessage, excludedGenres: [], excludedTags: [], excludedTitlePhrases: [] };
+    const retrNeg =
+      typeof smartSearch.parseQueryNegations === 'function'
+        ? smartSearch.parseQueryNegations(retrievalQuery)
+        : { positiveQuery: retrievalQuery, excludedGenres: [], excludedTags: [], excludedTitlePhrases: [] };
+
+    const activeExcludedGenres = Array.from(new Set([...(retrNeg.excludedGenres || []), ...(currNeg.excludedGenres || [])]));
+    const activeExcludedTags = Array.from(new Set([...(retrNeg.excludedTags || []), ...(currNeg.excludedTags || [])]));
+    const activeExcludedTitlePhrases = Array.from(
+      new Set([...(retrNeg.excludedTitlePhrases || []), ...(currNeg.excludedTitlePhrases || [])]),
+    );
+
     const directCategory = detectExplicitCategory(cleanMessage);
     const { productType: explicitProductType, strippedQuery: strippedTypeQuery } = directCategory.productType
       ? directCategory
       : detectExplicitCategory(retrievalQuery);
+    const positiveRetrievalQuery = retrNeg.positiveQuery || retrievalQuery;
     const effectiveSearchQuery =
       explicitProductType && stripFollowUpFillers(strippedTypeQuery).length >= 2
         ? strippedTypeQuery
-        : retrievalQuery;
+        : positiveRetrievalQuery;
+
+    const passesQueryExclusions = (book) => {
+      if (!book) return false;
+      if (activeExcludedGenres.length > 0 && activeExcludedGenres.includes(book.productType)) {
+        return false;
+      }
+      if (activeExcludedTags.length > 0 && Array.isArray(book.tags) && book.tags.length > 0) {
+        const paddedTags = ` ${normalizeForSearch(book.tags.join(' '))} `;
+        if (activeExcludedTags.some((et) => paddedTags.includes(` ${et} `))) return false;
+      }
+      if (activeExcludedTitlePhrases.length > 0 && book.productName) {
+        const paddedName = ` ${normalizeForSearch(book.productName)} `;
+        if (activeExcludedTitlePhrases.some((tp) => paddedName.includes(` ${tp} `))) return false;
+      }
+      return true;
+    };
 
     let retrievedBooks = [];
     let inferredGenres = explicitProductType ? [explicitProductType] : [];
@@ -339,39 +431,48 @@ class ChatbotService {
       let searchResult = await smartSearch.search({
         query: effectiveSearchQuery,
         productType: explicitProductType,
+        excludedGenres: activeExcludedGenres,
+        excludedTags: activeExcludedTags,
+        excludedTitlePhrases: activeExcludedTitlePhrases,
         limit: searchLimit,
       });
       if (explicitProductType && (!searchResult.data || searchResult.data.length === 0)) {
         searchResult = await smartSearch.search({
-          query: retrievalQuery,
+          query: positiveRetrievalQuery,
+          excludedGenres: activeExcludedGenres,
+          excludedTags: activeExcludedTags,
+          excludedTitlePhrases: activeExcludedTitlePhrases,
           limit: searchLimit,
         });
       }
-      retrievedBooks = searchResult.data || [];
+      retrievedBooks = (searchResult.data || []).filter(passesQueryExclusions);
       if (!explicitProductType && searchResult.interpretation && Array.isArray(searchResult.interpretation.genres)) {
-        inferredGenres = searchResult.interpretation.genres;
+        inferredGenres = searchResult.interpretation.genres.filter((g) => !activeExcludedGenres.includes(g));
       }
     } catch (_err) {
       // Fallback về từ khóa qua SearchService
       try {
         const kwRes = await SearchService.search({
-          q: retrievalQuery,
+          q: positiveRetrievalQuery,
+          productType: explicitProductType,
           page: 1,
           limit: searchLimit,
         });
-        retrievedBooks = kwRes.data || [];
+        retrievedBooks = (kwRes.data || []).filter(passesQueryExclusions);
       } catch (_kwErr) {
         retrievedBooks = [];
       }
     }
 
-    // Loại bỏ các sách đã gợi ý ở các lượt trước để tránh lặp lại khi người dùng xin "thêm N cuốn nữa"
+    // Loại bỏ các sách đã gợi ý ở các lượt trước + sách thuộc diện bị người dùng phủ định
     const isNotExcluded = (book) => {
-      if (!book) return false;
+      if (!book || !passesQueryExclusions(book)) return false;
       const pid = String(book.productId || '').toUpperCase();
       if (pid && excludedIds.has(pid)) return false;
       const normName = normalizeTitle(book.productName);
       if (normName && excludedTitles.has(normName)) return false;
+      const editionKey = getEditionDedupeKey(book.productName, book.author);
+      if (editionKey && excludedTitles.has(editionKey)) return false;
       return true;
     };
 
@@ -390,6 +491,8 @@ class ChatbotService {
           const whereClause = alreadyIds.size > 0 ? { productId: { [Op.notIn]: Array.from(alreadyIds) } } : {};
           if (inferredGenres.length > 0) {
             whereClause.productType = { [Op.in]: inferredGenres };
+          } else if (activeExcludedGenres.length > 0) {
+            whereClause.productType = { [Op.notIn]: activeExcludedGenres };
           }
 
           if (topicKeywords.length >= 2) {
@@ -400,7 +503,7 @@ class ChatbotService {
             const uniqueTerms = Array.from(new Set(expandedTerms.filter((t) => t.length >= 2)));
             if (uniqueTerms.length > 0) {
               whereClause[Op.or] = uniqueTerms.map((term) => ({
-                searchText: { [Op.like]: `%${term}%` },
+                searchText: { [Op.like]: `%${escapeLike(term)}%` },
               }));
             }
           }
@@ -411,8 +514,12 @@ class ChatbotService {
           });
 
           if (extraBooks.length === 0 && inferredGenres.length > 0 && topicKeywords.length < 2) {
+            const fallbackWhere = alreadyIds.size > 0 ? { productId: { [Op.notIn]: Array.from(alreadyIds) } } : {};
+            if (activeExcludedGenres.length > 0) {
+              fallbackWhere.productType = { [Op.notIn]: activeExcludedGenres };
+            }
             extraBooks = await models.Book.findAll({
-              where: alreadyIds.size > 0 ? { productId: { [Op.notIn]: Array.from(alreadyIds) } } : {},
+              where: fallbackWhere,
               limit: targetCount - retrievedBooks.length + 4,
             });
           }

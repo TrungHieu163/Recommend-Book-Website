@@ -16,6 +16,7 @@ function normalizeText(text) {
 
   return (
     text
+      .normalize('NFC')
       // Thay thế đ/Đ
       .replace(/đ/g, 'd')
       .replace(/Đ/g, 'd')
@@ -24,6 +25,8 @@ function normalizeText(text) {
       // Xóa các ký tự dấu
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
+      // Thay dấu câu và ký tự đặc biệt thừa bằng khoảng trắng để khớp liền mạch (vd: "vật lý - vũ trụ" -> "vat ly vu tru")
+      .replace(/[^\p{L}\p{N}\s]/gu, ' ')
       // Gom nhiều khoảng trắng liên tiếp thành 1
       .replace(/\s+/g, ' ')
       .trim()
