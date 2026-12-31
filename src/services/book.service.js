@@ -1,11 +1,14 @@
 'use strict';
 
-const { Op } = require('sequelize');
 const models = require('../models');
-const normalizeText = require('../utils/normalizeText');
 const imageService = require('./image.service');
 const AppError = require('../utils/AppError');
 const SearchService = require('./search');
+const {
+  buildKeywordQuery,
+  executeSoftTokenRescue,
+  executeFuzzyTypoRescue,
+} = require('./search/db.provider');
 const embeddingService = require('./ai/embedding.service');
 const smartSearch = require('./ai/smartSearch.service');
 
@@ -23,25 +26,6 @@ function syncBookIndexesAsync(book) {
  * Danh sách sách có phân trang và sắp xếp (F01)
  */
 async function listBooks({ page = 1, limit = 15, sort = '-createDate', productType, q } = {}) {
-  const where = {};
-
-  if (productType && typeof productType === 'string') {
-    where.productType = productType.trim();
-  }
-
-  if (q && typeof q === 'string' && q.trim().length > 0) {
-    const rawKeyword = q.trim();
-    const normalizedKeyword = normalizeText(rawKeyword);
-
-    where[Op.or] = [
-      { productName: { [Op.like]: `%${rawKeyword}%` } },
-      { productId: { [Op.like]: `%${rawKeyword}%` } },
-      { author: { [Op.like]: `%${rawKeyword}%` } },
-      { productType: { [Op.like]: `%${rawKeyword}%` } },
-      ...(normalizedKeyword ? [{ searchText: { [Op.like]: `%${normalizedKeyword}%` } }] : []),
-    ];
-  }
-
   let sortField = 'createDate';
   let sortDirection = 'DESC';
 
@@ -55,14 +39,57 @@ async function listBooks({ page = 1, limit = 15, sort = '-createDate', productTy
     }
   }
 
+  const hasKeyword = Boolean(q && typeof q === 'string' && q.trim().length > 0);
+  const isDefaultSort = !sort || sort === '-createDate';
+
+  const { where, order, tokens } = buildKeywordQuery({
+    q,
+    productType,
+    sortField,
+    sortDirection,
+    // Chỉ ưu tiên xếp hạng độ khớp lên trước khi có từ khóa tìm kiếm và người dùng đang để sắp xếp mặc định
+    enableRelevanceOrder: hasKeyword && isDefaultSort,
+  });
+
   const offset = (page - 1) * limit;
 
-  const { count, rows } = await models.Book.findAndCountAll({
+  let { count, rows } = await models.Book.findAndCountAll({
     where,
-    order: [[sortField, sortDirection]],
+    order,
     limit,
     offset,
   });
+
+  if (hasKeyword && count === 0 && tokens.length >= 3) {
+    const rescued = await executeSoftTokenRescue({
+      tokens,
+      productType,
+      limit,
+      offset,
+      sortField,
+      sortDirection,
+    });
+    if (rescued && rescued.count > 0) {
+      count = rescued.count;
+      rows = rescued.rows;
+    }
+  }
+
+  if (hasKeyword && count === 0 && tokens.length >= 1 && tokens.length <= 4) {
+    const fuzzyRescued = await executeFuzzyTypoRescue({
+      tokens,
+      productType,
+      limit,
+      offset,
+      sortField,
+      sortDirection,
+      enableRelevanceOrder: isDefaultSort,
+    });
+    if (fuzzyRescued && fuzzyRescued.count > 0) {
+      count = fuzzyRescued.count;
+      rows = fuzzyRescued.rows;
+    }
+  }
 
   const totalPages = Math.ceil(count / limit) || 1;
 
@@ -249,10 +276,6 @@ async function updateBook(id, data, file) {
       if (oldPathImage && oldPathImage !== newPathImage) {
         await imageService.deleteImageIfUnused(oldPathImage);
       }
-    });
-
-    t.afterCommit(() => {
-      syncBookIndexesAsync(book);
     });
 
     return await models.Book.findByPk(book.id, {

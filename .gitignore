@@ -33,5 +33,10 @@ dist/
 # Embedding cache
 embedding-cache.json
 
+# Generated import bundles (tránh đẩy gói ZIP nặng lên Git)
+books_vi*.zip
+books_extra*.zip
+books_more*.zip
+
 # Access logs
 logs/

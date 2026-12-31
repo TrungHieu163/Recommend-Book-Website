@@ -5,15 +5,25 @@ const path = require('path');
 const request = require('supertest');
 const app = require('../src/app');
 const bookService = require('../src/services/book.service');
+const models = require('../src/models');
 
 describe('Store & Exploration Views (F14 Trang khám phá & Chi tiết sách)', () => {
   let getBookByIdSpy;
   let getDistinctTypesSpy;
+  let bookFindAllSpy;
 
   beforeEach(() => {
     getDistinctTypesSpy = jest
       .spyOn(bookService, 'getDistinctProductTypes')
       .mockResolvedValue(['Công nghệ', 'Kinh tế', 'Văn học']);
+
+    bookFindAllSpy = jest
+      .spyOn(models.Book, 'findAll')
+      .mockResolvedValue([
+        { productType: 'Công nghệ' },
+        { productType: 'Kinh tế' },
+        { productType: 'Văn học' },
+      ]);
 
     getBookByIdSpy = jest.spyOn(bookService, 'getBookById').mockImplementation(async (id) => {
       const numId = parseInt(id, 10);
@@ -44,6 +54,7 @@ describe('Store & Exploration Views (F14 Trang khám phá & Chi tiết sách)', 
   afterEach(() => {
     getBookByIdSpy.mockRestore();
     getDistinctTypesSpy.mockRestore();
+    bookFindAllSpy.mockRestore();
   });
 
   it('GET /api/books/types trả về danh sách thể loại hợp lệ', async () => {
@@ -62,7 +73,7 @@ describe('Store & Exploration Views (F14 Trang khám phá & Chi tiết sách)', 
     // Kiểm tra ô tìm kiếm lớn & công tắc AI & dòng hiểu truy vấn
     expect(res.text).toContain('id="storeSearchInput"');
     expect(res.text).toContain('id="smartSearchSwitch"');
-    expect(res.text).toContain('Tìm thông minh (AI)');
+    expect(res.text).toContain('Tìm kiếm thông minh');
     expect(res.text).toContain('id="aiQueryInterpretation"');
 
     // Kiểm tra thanh thể loại

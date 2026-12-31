@@ -2,15 +2,30 @@
 
 const { Model } = require('sequelize');
 const normalizeText = require('../utils/normalizeText');
+const { preserveSpecialTokens } = require('../utils/bookText');
 
 class Book extends Model {
   /**
    * Tính toán trường dẫn xuất search_text phục vụ tìm kiếm không dấu
+   * Bao gồm: mã sách, tên sách, tác giả, nhà xuất bản, năm XB, ISBN (cả có gạch & liền), thể loại, tags và mô tả
    */
   computeSearchText() {
     const tagsStr = Array.isArray(this.tags) ? this.tags.join(' ') : '';
-    const raw = `${this.productName || ''} ${this.author || ''} ${this.productType || ''} ${tagsStr} ${this.description || ''}`;
-    return normalizeText(raw);
+    const compactIsbn = this.isbn ? String(this.isbn).replace(/[-\s]/g, '') : '';
+    const yearStr = this.publishYear ? String(this.publishYear) : '';
+    const raw = [
+      this.productId || '',
+      this.productName || '',
+      this.author || '',
+      this.publisher || '',
+      yearStr,
+      this.isbn || '',
+      compactIsbn,
+      this.productType || '',
+      tagsStr,
+      this.description || '',
+    ].join(' ');
+    return normalizeText(preserveSpecialTokens(raw));
   }
 
   static associate(models) {

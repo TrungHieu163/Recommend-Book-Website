@@ -35,10 +35,31 @@ function getMeiliHeaders() {
 }
 
 /**
+ * Đảm bảo index books tồn tại với primaryKey = "id" (tránh lỗi multiple_candidates giữa "id" và "productId")
+ */
+async function ensureIndexPrimaryKey() {
+  try {
+    await fetchWithTimeout(`${env.search.meiliHost}/indexes`, {
+      method: 'POST',
+      headers: getMeiliHeaders(),
+      body: JSON.stringify({ uid: INDEX_NAME, primaryKey: 'id' }),
+    });
+    await fetchWithTimeout(`${env.search.meiliHost}/indexes/${INDEX_NAME}`, {
+      method: 'PATCH',
+      headers: getMeiliHeaders(),
+      body: JSON.stringify({ primaryKey: 'id' }),
+    });
+  } catch (_err) {
+    // Bỏ qua nếu index đã có primaryKey
+  }
+}
+
+/**
  * Cấu hình settings cho index books (searchableAttributes, filterableAttributes)
  */
 async function configureSettings() {
   try {
+    await ensureIndexPrimaryKey();
     const res = await fetchWithTimeout(`${env.search.meiliHost}/indexes/${INDEX_NAME}/settings`, {
       method: 'PATCH',
       headers: getMeiliHeaders(),
@@ -47,11 +68,14 @@ async function configureSettings() {
           'productName',
           'author',
           'productId',
-          'description',
+          'isbn',
+          'publisher',
           'tags',
           'productType',
+          'description',
         ],
-        filterableAttributes: ['productType', 'tags'],
+        filterableAttributes: ['productType', 'tags', 'publishYear', 'author'],
+        sortableAttributes: ['createDate', 'publishYear', 'productName'],
       }),
     });
     if (!res.ok) {
@@ -93,11 +117,12 @@ async function search({ q = '', productType, page = 1, limit = 15 } = {}) {
   const filter = [];
 
   if (productType && typeof productType === 'string' && productType.trim()) {
-    filter.push(`productType = "${productType.trim()}"`);
+    const safeType = productType.trim().normalize('NFC').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    filter.push(`productType = "${safeType}"`);
   }
 
   const payload = {
-    q: q.trim(),
+    q: String(q || '').normalize('NFC').trim(),
     limit,
     offset,
   };
@@ -118,7 +143,7 @@ async function search({ q = '', productType, page = 1, limit = 15 } = {}) {
 
   const result = await res.json();
   const total = result.estimatedTotalHits || result.totalHits || 0;
-  const totalPages = Math.ceil(total / limit) || 1;
+  const totalPages = Math.ceil(total / limit) || 0;
 
   return {
     data: result.hits || [],
@@ -136,11 +161,14 @@ async function search({ q = '', productType, page = 1, limit = 15 } = {}) {
  */
 async function indexBook(book) {
   const doc = bookToDoc(book);
-  const res = await fetchWithTimeout(`${env.search.meiliHost}/indexes/${INDEX_NAME}/documents`, {
-    method: 'POST',
-    headers: getMeiliHeaders(),
-    body: JSON.stringify([doc]),
-  });
+  const res = await fetchWithTimeout(
+    `${env.search.meiliHost}/indexes/${INDEX_NAME}/documents?primaryKey=id`,
+    {
+      method: 'POST',
+      headers: getMeiliHeaders(),
+      body: JSON.stringify([doc]),
+    },
+  );
 
   if (!res.ok) {
     throw new Error(`Lỗi cập nhật index Meilisearch: ${await res.text()}`);
@@ -175,7 +203,7 @@ async function reindexAll() {
   if (docs.length === 0) return 0;
 
   const res = await fetchWithTimeout(
-    `${env.search.meiliHost}/indexes/${INDEX_NAME}/documents`,
+    `${env.search.meiliHost}/indexes/${INDEX_NAME}/documents?primaryKey=id`,
     {
       method: 'POST',
       headers: getMeiliHeaders(),
@@ -186,6 +214,26 @@ async function reindexAll() {
 
   if (!res.ok) {
     throw new Error(`Lỗi nạp danh sách vào Meilisearch: ${await res.text()}`);
+  }
+
+  // Chờ task bất đồng bộ của Meilisearch hoàn tất để phát hiện ngay nếu có lỗi index
+  const taskInfo = await res.json().catch(() => null);
+  const taskUid = taskInfo && taskInfo.taskUid;
+  if (taskUid !== undefined && taskUid !== null) {
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      const tRes = await fetchWithTimeout(`${env.search.meiliHost}/tasks/${taskUid}`, {
+        headers: getMeiliHeaders(),
+      });
+      if (!tRes.ok) break;
+      const tData = await tRes.json();
+      if (tData.status === 'succeeded') break;
+      if (tData.status === 'failed') {
+        throw new Error(
+          `Meilisearch index thất bại: ${tData.error?.message || tData.error?.code || 'Lỗi không xác định'}`,
+        );
+      }
+    }
   }
 
   return docs.length;

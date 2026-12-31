@@ -11,8 +11,15 @@ const env = require('../../../config/env');
 const AI_STUDIO_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 const VERTEX_EXPRESS_BASE_URL = 'https://aiplatform.googleapis.com/v1/publishers/google';
 
-function getBaseUrl(apiKey) {
-  return String(apiKey || '').startsWith('AQ.') ? VERTEX_EXPRESS_BASE_URL : AI_STUDIO_BASE_URL;
+function getBaseUrl() {
+  if (process.env.AI_BASE_URL && process.env.AI_BASE_URL.trim()) {
+    return process.env.AI_BASE_URL.trim().replace(/\/+$/, '');
+  }
+  if (String(process.env.GEMINI_ENDPOINT || '').trim().toLowerCase() === 'vertex') {
+    return VERTEX_EXPRESS_BASE_URL;
+  }
+  // Google AI Studio hiện cấp cả key AIza... lẫn định dạng mới AQ... — mặc định gọi thẳng generativelanguage.googleapis.com
+  return AI_STUDIO_BASE_URL;
 }
 
 function normalizeVector(vector) {
@@ -177,7 +184,6 @@ async function generateText({ system, messages, temperature = 0.7, maxTokens = 1
     generationConfig: {
       temperature,
       maxOutputTokens: maxTokens,
-      thinkingConfig: { thinkingBudget: 0 },
     },
   };
 
@@ -210,7 +216,6 @@ async function generateJson({ system, messages, schemaHint, maxTokens = 1000 } =
       responseMimeType: 'application/json',
       temperature: 0.2,
       maxOutputTokens: maxTokens,
-      thinkingConfig: { thinkingBudget: 0 },
     },
   };
 
